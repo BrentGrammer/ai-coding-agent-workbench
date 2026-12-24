@@ -1,12 +1,12 @@
 # Qwen 4 on the GPU box
 
-Plan agreed on 2026-12-24. Nothing here is implemented yet.
+Plan agreed on 2026-12-24. The code changes are done. The real-box checks are not.
 
 ## Start here
 
-- **Status:** planning is finished. Wait for the user to say when to start.
+- **Status:** code finished, not yet run on a real box.
 - **Branch:** `qwen4-gpu-box`.
-- **First step:** the single model setting, then the launchers. The other changes are small and independent.
+- **Remaining:** the checks at the end of this page.
 - **Who deploys:** the user runs `workbench llm up` and other cloud commands. Agents must not use AWS credentials.
 - **Not part of this work:** replacing the EC2 workbench box, and comparing Qwen 3.8 with Qwen 4 on coding tasks.
 
@@ -24,7 +24,7 @@ Try Qwen 4 on the cloud GPU boxes and make it their default model. Keep Qwen 3.8
 | Running on your own computer | Stays an option and stays on Qwen 3.8 |
 | AWS box | Keep `g6e.xlarge` (48 GB) |
 | AWS disk | Raise from 75 GB to 100 GB |
-| Context | Stays at 131K |
+| Context | 262K for Qwen 4, 131K for Qwen 3.8 |
 | Working memory compression | Off (`f16`) for Qwen 4. No change for Qwen 3.8 |
 | Thinking level | Starts at `high` for Qwen 4 and `medium` for Qwen 3.8. Can be changed during a session |
 | Model server | Ollama. Not moving to llama.cpp |
@@ -61,7 +61,7 @@ llama.cpp was considered as a replacement for Ollama. We found no test showing i
 
 ## Hardware and cost
 
-- **GPU memory:** the download is 37 GB, up from about 18 GB. It should fit on a 48 GB card with our 131K context, but we found no test on this card.
+- **GPU memory:** the download is 37 GB, up from about 18 GB. By our estimate a 262K context adds about 5 GB, so it should fit on a 48 GB card. We found no test on this card.
 - **24 GB boxes:** ruled out. They would need a much smaller context and extra tuning.
 - **Hourly price:** no change. AWS is about $1.86 on-demand and DigitalOcean is about $1.57.
 - **Extra storage:** roughly $1 a month for the second model in S3. The larger disk adds less than a cent an hour.
@@ -90,20 +90,20 @@ On DigitalOcean, `destroy-stack.sh` does delete the stored models. It is only fo
 
 ## What needs to change
 
-- [ ] **One model setting:** replace the names hardcoded in `bin/workbench`, `infra/aws/lib/workbench-llm-stack.ts`, `tools/agents/local_llm.sh` and `infra/aws/ec2/setup-workbench.sh`.
-- [ ] **Launchers:** detect the running model. The EC2 workbench box saves a model name when it is created, so it must stop relying on that.
-- [ ] **Thinking level:** choose the default by model in `tools/agents/local_llm.sh`, and update the level list in `tools/agents/start_pi.sh`. Add levels to the OpenCode config so `Ctrl+T` can switch them during a session. Test `xhigh` before offering it, because [Ollama rejects it for some Qwen 4 builds](https://github.com/ollama/ollama/issues/20598).
-- [ ] **Working memory:** choose the default by model in `bin/workbench`. AWS needs `f16` for Qwen 4 and must keep `q8_0` for Qwen 3.8, whose working memory is much larger. DigitalOcean already uses `f16`.
-- [ ] **Disk:** raise `DISK_GIB` in `infra/aws/lib/workbench-llm-stack.ts`.
-- [ ] **Bucket:** keep it if the stack is deleted, in `infra/aws/lib/workbench-llm-cache-stack.ts`.
-- [ ] **Startup wait:** allow for a 37 GB first download in `bin/workbench`. It now warns after 10 minutes and mentions 17 GB.
-- [ ] **Docs:** update `docs/local-llm.md` and the AWS and DigitalOcean READMEs.
+- [x] **One model setting:** replace the names hardcoded in `bin/workbench`, `infra/aws/lib/workbench-llm-stack.ts`, `tools/agents/local_llm.sh` and `infra/aws/ec2/setup-workbench.sh`.
+- [x] **Launchers:** detect the running model. The EC2 workbench box saves a model name when it is created, so it must stop relying on that.
+- [x] **Thinking level:** choose the default by model in `tools/agents/local_llm.sh`, and update the level list in `tools/agents/start_pi.sh`. Add levels to the OpenCode config so `Ctrl+T` can switch them during a session. Test `xhigh` before offering it, because [Ollama rejects it for some Qwen 4 builds](https://github.com/ollama/ollama/issues/20598).
+- [x] **Working memory:** choose the default by model in `bin/workbench`. AWS needs `f16` for Qwen 4 and must keep `q8_0` for Qwen 3.8, whose working memory is much larger. DigitalOcean already uses `f16`.
+- [x] **Disk:** raise `DISK_GIB` in `infra/aws/lib/workbench-llm-stack.ts`.
+- [x] **Bucket:** keep it if the stack is deleted, in `infra/aws/lib/workbench-llm-cache-stack.ts`.
+- [x] **Startup wait:** allow for a 37 GB first download in `bin/workbench`. It now warns after 10 minutes and mentions 17 GB.
+- [x] **Docs:** update `docs/local-llm.md` and the AWS and DigitalOcean READMEs.
 
 Ollama needs version 0.40.21 or newer. New boxes install the latest, so nothing changes there.
 
 ## What to check on a real box
 
-- [ ] The model runs fully on the GPU at 131K context. `ollama ps` should show `100% GPU`.
+- [ ] The model runs fully on the GPU at 262K context. `ollama ps` should show `100% GPU`.
 - [ ] A coding session works in OpenCode, including tool calls and switching the thinking level.
 - [ ] Startup time is acceptable, both the first time and from the S3 copy.
 - [ ] Starting with Qwen 3.8 still works, and the launchers detect it.

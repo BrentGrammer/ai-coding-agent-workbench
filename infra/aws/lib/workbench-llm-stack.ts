@@ -4,21 +4,20 @@ import * as iam from "aws-cdk-lib/aws-iam";
 import * as s3 from "aws-cdk-lib/aws-s3";
 import { Construct } from "constructs";
 
-// L40S, 48 GB VRAM: fits the model plus a 131K q8_0 KV cache. Override with
+// L40S, 48 GB VRAM: fits the model plus a 262K KV cache. Override with
 // -c llmInstanceType, or WORKBENCH_LLM_INSTANCE_TYPE through bin/workbench.
 const DEFAULT_INSTANCE_TYPE = "g6e.xlarge";
-// The KV cache costs ~128 KB/token: ~48K fits a 24 GB card, ~200K a 48 GB one.
 // Override with -c llmContextLength, or WORKBENCH_LLM_CONTEXT_LENGTH.
-const DEFAULT_CONTEXT_LENGTH = 131072;
+const DEFAULT_CONTEXT_LENGTH = 262144;
 // q8_0 halves the KV cache so it fits the 24 GB floor card. f16 keeps full
 // quality at long context but needs a 48 GB card.
-const DEFAULT_KV_CACHE_TYPE = "q8_0";
+const DEFAULT_KV_CACHE_TYPE = "f16";
 const SPOT = "spot";
 const ON_DEMAND = "on-demand";
 // The AMI snapshot needs at least 75 GB.
 const DISK_GIB = 100;
 const INSTANCE_NAME = "agent-workbench-gpu-llm";
-const DEFAULT_LLM_MODEL = "qwen3.8:27b";
+const DEFAULT_LLM_MODEL = "qwen4:35b-a3b";
 const TAILSCALE_AUTH_KEY_PARAMETER =
   "/coding-agent-workbench/tailscale/llm-auth-key";
 const DEFAULT_REPO_URL =
@@ -130,7 +129,7 @@ export class WorkbenchLlmStack extends cdk.Stack {
           deviceName: "/dev/sda1",
           volume: ec2.BlockDeviceVolume.ebs(DISK_GIB, {
             volumeType: ec2.EbsDeviceVolumeType.GP3,
-            // Loading 15 GB into VRAM is disk-bound. Defaults of 3000/125 cost
+            // Loading the model into VRAM is disk-bound. Defaults of 3000/125 cost
             // three minutes. Provisioned capacity bills hourly, so this is cents.
             iops: 6000,
             throughput: 750,

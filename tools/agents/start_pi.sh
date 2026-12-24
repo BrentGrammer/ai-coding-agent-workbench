@@ -43,7 +43,9 @@ sudo npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.10.0
     models_config="$(mktemp)"
     settings_config="$(mktemp)"
     jq -n --arg url "$LOCAL_LLM_BASE_URL" --arg model "$LOCAL_LLM_MODEL" \
-      '{providers:{"local-llm":{baseUrl:$url,api:"openai-completions",apiKey:"ollama",models:[{id:$model,reasoning:true,thinkingLevelMap:{off:"none",minimal:null,low:"low",medium:"medium",high:"high",xhigh:null,max:null},compat:{supportsReasoningEffort:true}}]}}}' \
+      --argjson levels "$LOCAL_LLM_THINKING_LEVELS" \
+      --argjson context "$LOCAL_LLM_CONTEXT_LENGTH" \
+      '{providers:{"local-llm":{baseUrl:$url,api:"openai-completions",apiKey:"ollama",models:[{id:$model,contextWindow:$context,reasoning:true,thinkingLevelMap:{off:"none",minimal:null,low:"low",medium:(if $levels | index("medium") then "medium" else null end),high:"high",xhigh:null,max:null},compat:{supportsReasoningEffort:true}}]}}}' \
       > "$models_config"
     pi_default_model_settings > "$settings_config"
     merge_json_into_sandbox_file "$models_config" /home/agent/.pi/agent/models.json

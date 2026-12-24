@@ -157,9 +157,6 @@ resolve_local_llm() {
     LOCAL_LLM_BASE_URL="${LOCAL_LLM_BASE_URL:-http://$GPU_BOX_HOST:$LOCAL_PROXY_PORT/v1}"
   fi
   LOCAL_LLM_BASE_URL="${LOCAL_LLM_BASE_URL:-http://host.docker.internal:$LOCAL_PROXY_PORT/v1}"
-  LOCAL_LLM_CONTEXT_LENGTH="${LOCAL_LLM_CONTEXT_LENGTH:-${OLLAMA_CONTEXT_LENGTH:-131072}}"
-  # none | low | medium | high
-  LOCAL_LLM_REASONING_EFFORT="${LOCAL_LLM_REASONING_EFFORT:-medium}"
   if [[ "$LOCAL_LLM_BASE_URL" == *host.docker.internal* ]]; then
     LOCAL_LLM_MODEL="${LOCAL_LLM_MODEL:-$(defaultLocalLlmModelForHost)}"
     start_local_ollama
@@ -168,6 +165,21 @@ resolve_local_llm() {
     use_tailnet_address
     LOCAL_LLM_MODEL="${LOCAL_LLM_MODEL:-$(model_served_by_box)}"
   fi
+  apply_model_defaults
+}
+
+apply_model_defaults() {
+  local context_length
+  if [[ "$LOCAL_LLM_MODEL" == qwen4:* ]]; then
+    context_length=262144
+    LOCAL_LLM_THINKING_LEVELS='["none", "low", "high"]'
+    LOCAL_LLM_REASONING_EFFORT="${LOCAL_LLM_REASONING_EFFORT:-high}"
+  else
+    context_length=131072
+    LOCAL_LLM_THINKING_LEVELS='["none", "low", "medium", "high"]'
+    LOCAL_LLM_REASONING_EFFORT="${LOCAL_LLM_REASONING_EFFORT:-medium}"
+  fi
+  LOCAL_LLM_CONTEXT_LENGTH="${LOCAL_LLM_CONTEXT_LENGTH:-${OLLAMA_CONTEXT_LENGTH:-$context_length}}"
 }
 
 require_jq() {
@@ -177,23 +189,26 @@ require_jq() {
   fi
 }
 
-# reasoningEffort may be dropped for custom providers (anomalyco/opencode#27361).
 opencode_local_model_config() {
   require_jq
   jq -n --arg url "$LOCAL_LLM_BASE_URL" --arg model "$LOCAL_LLM_MODEL" \
      --arg effort "$LOCAL_LLM_REASONING_EFFORT" \
+     --argjson levels "$LOCAL_LLM_THINKING_LEVELS" \
+     --argjson context "$LOCAL_LLM_CONTEXT_LENGTH" \
     '{
        model: ("local-llm/" + $model),
-       provider: {
+       providers: {
          "local-llm": {
-           npm: "@ai-sdk/openai-compatible",
+           package: "@opencode/ai/providers/openai-compatible",
            name: "Local LLM",
-           options: { baseURL: $url, apiKey: "ollama" },
+           settings: { baseURL: $url, apiKey: "ollama" },
            models: {
-             ($model): (
-               { name: $model }
-               + (if $effort == "" then {} else { options: { reasoningEffort: $effort } } end)
-             )
+             ($model): {
+               name: $model,
+               limit: { context: $context, output: 32000 },
+               settings: { reasoningEffort: $effort },
+               variants: ($levels | map({ id: ., settings: { reasoningEffort: . } }))
+             }
            }
          }
        }
@@ -206,7 +221,7 @@ pi_default_model_settings() {
     '{
        defaultProvider: "local-llm",
        defaultModel: $model,
-       defaultThinkingLevel: (if $thinking == "" then "medium" else $thinking end)
+       defaultThinkingLevel: (if $thinking == "none" then "off" else $thinking end)
      }'
 }
 

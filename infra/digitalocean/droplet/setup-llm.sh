@@ -99,7 +99,7 @@ echo "== Ollama"
 command -v ollama >/dev/null 2>&1 || curl -fsSL https://ollama.com/install.sh | sh
 install -d -m 755 /etc/systemd/system/ollama.service.d
 # f16 KV keeps full quality at long context. The 48 GB cards have the room:
-# measured 131K costs ~8 GiB at q8_0, so ~16 GiB at f16, on 15.3 GiB weights.
+# with Qwen 3.8, 131K costs ~8 GiB at q8_0, so ~16 GiB at f16, on 15.3 GiB weights.
 cat > /etc/systemd/system/ollama.service.d/override.conf <<EOF
 [Service]
 Environment=OLLAMA_HOST=127.0.0.1:11434
@@ -107,7 +107,7 @@ Environment=OLLAMA_CONTEXT_LENGTH=$OLLAMA_CONTEXT_LENGTH
 Environment=OLLAMA_FLASH_ATTENTION=1
 Environment=OLLAMA_KV_CACHE_TYPE=$OLLAMA_KV_CACHE_TYPE
 Environment=OLLAMA_NUM_PARALLEL=1
-# Loading 15 GB into VRAM costs about 3 minutes, so stay warm across a session.
+# Loading the model into VRAM takes minutes, so stay warm across a session.
 # llm-idle-stop reads a loaded model as in use, so this also sets the idle floor.
 Environment=OLLAMA_KEEP_ALIVE=59m
 EOF
