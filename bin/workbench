@@ -375,7 +375,7 @@ wait_llm_ready() {
 
   echo "GPU box joined the tailnet."
 
-  local started=$SECONDS served_model download_hint_shown=false
+  local started=$SECONDS served_model stage reported="" download_hint_shown=false
   until curl -fsS --max-time 60 "http://$ip:11435/v1/chat/completions" \
     -H 'Content-Type: application/json' \
     -d "{\"model\":\"$LLM_MODEL\",\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}],\"max_tokens\":1}" \
@@ -389,7 +389,12 @@ wait_llm_ready() {
     fi
 
     minutes=$(((SECONDS - started) / 60))
-    echo "Loading the model. $minutes min so far."
+    stage="Copying the model to the box."
+    [ -z "$served_model" ] || stage="Loading the model onto the GPU."
+    if [ "$reported" != "$minutes $stage" ]; then
+      reported="$minutes $stage"
+      echo "$stage $minutes min so far."
+    fi
     if [ "$minutes" -ge 90 ]; then
       echo "WARN: No answer after 90 minutes. The box is still running and billing." >&2
       return 1
@@ -400,7 +405,7 @@ wait_llm_ready() {
       echo "If the log does not say Cache miss, something is wrong:" >&2
       echo "  ssh $CONNECT_USER@agent-llm 'sudo tail /var/log/cloud-init-output.log'" >&2
     fi
-    sleep 30
+    sleep 5
   done
 }
 
