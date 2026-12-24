@@ -373,6 +373,8 @@ wait_llm_ready() {
     sleep 60
   done
 
+  echo "GPU box joined the tailnet."
+
   local started=$SECONDS served_model download_hint_shown=false
   until curl -fsS --max-time 60 "http://$ip:11435/v1/chat/completions" \
     -H 'Content-Type: application/json' \
