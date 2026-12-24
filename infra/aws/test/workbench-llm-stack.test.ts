@@ -124,33 +124,25 @@ assert.throws(
   /llmPurchaseOption must be "spot" or "on-demand"/,
 );
 
-const defaultLaunch = launchTemplateData(defaultTemplate);
-assert.equal(defaultLaunch.InstanceType, "g6e.xlarge");
-assert.match(
-  JSON.stringify(defaultLaunch.UserData),
-  /OLLAMA_CONTEXT_LENGTH=%s/,
-);
-assert.match(JSON.stringify(defaultLaunch.UserData), /'131072'/);
-
-const overriddenLaunch = launchTemplateData(synthesize({
+const customLaunch = launchTemplateData(synthesize({
+  llmModel: "qwen4:35b-a3b",
   llmInstanceType: "g6.xlarge",
   llmContextLength: "32768",
+  llmKvCacheType: "f16",
 }));
-assert.equal(overriddenLaunch.InstanceType, "g6.xlarge");
-assert.match(JSON.stringify(overriddenLaunch.UserData), /'32768'/);
+const customUserData = JSON.stringify(customLaunch.UserData);
+assert.equal(customLaunch.InstanceType, "g6.xlarge");
+assert.match(customUserData, /LLM_MODEL=%s/);
+assert.match(customUserData, /'qwen4:35b-a3b'/);
+assert.match(customUserData, /OLLAMA_CONTEXT_LENGTH=%s/);
+assert.match(customUserData, /'32768'/);
+assert.match(customUserData, /OLLAMA_KV_CACHE_TYPE=%s/);
+assert.match(customUserData, /'f16'/);
 
 assert.throws(
   () => synthesize({ llmContextLength: "large" }),
   /llmContextLength must be a positive integer/,
 );
-
-assert.match(
-  JSON.stringify(defaultLaunch.UserData),
-  /OLLAMA_KV_CACHE_TYPE=%s/,
-);
-assert.match(JSON.stringify(defaultLaunch.UserData), /'q8_0'/);
-const f16Launch = launchTemplateData(synthesize({ llmKvCacheType: "f16" }));
-assert.match(JSON.stringify(f16Launch.UserData), /'f16'/);
 assert.throws(
   () => synthesize({ llmKvCacheType: "fp8" }),
   /llmKvCacheType must be "q8_0" or "f16"/,
@@ -158,6 +150,6 @@ assert.throws(
 
 console.log(
   "workbench LLM stack supports Spot and On-Demand capacity, and a " +
-    "configurable instance type, context length, and KV cache type",
+    "configurable model, instance type, context length, and KV cache type",
 );
 

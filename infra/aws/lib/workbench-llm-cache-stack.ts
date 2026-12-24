@@ -12,20 +12,15 @@ export class WorkbenchLlmCacheStack extends cdk.Stack {
       blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
       encryption: s3.BucketEncryption.S3_MANAGED,
       enforceSSL: true,
-      // One current copy of the model. Versioning would keep every old 17 GB refresh.
+      // One current copy of the model. Versioning would keep every old refresh.
       versioned: false,
-      removalPolicy: cdk.RemovalPolicy.DESTROY,
+      removalPolicy: cdk.RemovalPolicy.RETAIN,
       lifecycleRules: [
         {
           id: "abort-incomplete-multipart",
-          // A failed 17 GB upload must not sit around billing.
+          // A failed upload must not sit around billing.
           abortIncompleteMultipartUploadAfter: cdk.Duration.days(1),
         },
-        // To expire unused objects later, add:
-        // {
-        //   id: "expire-unused-model-cache",
-        //   expiration: cdk.Duration.days(60),
-        // },
       ],
     });
 

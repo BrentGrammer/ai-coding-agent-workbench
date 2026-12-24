@@ -97,7 +97,7 @@ Environment=OLLAMA_CONTEXT_LENGTH=$OLLAMA_CONTEXT_LENGTH
 Environment=OLLAMA_FLASH_ATTENTION=1
 Environment=OLLAMA_KV_CACHE_TYPE=$OLLAMA_KV_CACHE_TYPE
 Environment=OLLAMA_NUM_PARALLEL=1
-# Loading 15 GB into VRAM costs about 3 minutes, so stay warm across a session.
+# Loading the model into VRAM takes minutes, so stay warm across a session.
 # llm-idle-stop reads a loaded model as in use, so this also sets the idle floor.
 Environment=OLLAMA_KEEP_ALIVE=59m
 EOF

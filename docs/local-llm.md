@@ -5,7 +5,7 @@ Runs an open model instead of a hosted API. Works with `start-opencode`, `start-
 - **Local host** — `--local-model`. Runs Ollama on macOS or Linux without cloud resources.
 - **GPU box** — `--gpu-box`. Runs on AWS or DigitalOcean through Tailscale.
 
-`--local-model` runs the model on the host. `--gpu-box` runs it on a remote GPU box. The hostname, port, and model are built in, so there is nothing to type. Set `LOCAL_LLM_BASE_URL` or `LOCAL_LLM_MODEL` only if you want to override them.
+`--local-model` runs the model on the host. `--gpu-box` runs it on a remote GPU box. The hostname and port are built in, and the launcher asks the GPU box which model it is running, so there is nothing to type. Set `LOCAL_LLM_BASE_URL` or `LOCAL_LLM_MODEL` only if you want to override them.
 
 - [Prerequisites](#prerequisites)
 - [Run locally](#run-locally)
@@ -52,7 +52,7 @@ start-qwen --gpu-box
 
 ### From a local host
 
-1. `workbench llm up` # 3-5 min
+1. `workbench llm up` # minutes, or over an hour the first time a model is downloaded
 2. `workbench llm status` # confirm it is running
 3. `start-opencode --gpu-box` # or start-pi --gpu-box
 4. `workbench llm down` # when done
@@ -62,25 +62,40 @@ start-qwen --gpu-box
 1. `workbench llm up` # on your local host — it is a CDK deploy
 2. `workbench llm status` # confirm it is running
 3. `start-workbench` # connect to the t4g box
-4. `start-herdr opencode ~/some-repo --gpu-box` # on the t4g box
+4. `start-herdr pi ~/some-repo --gpu-box` # on the t4g box, or opencode
 5. `workbench llm down` # back on your local host, when done
 
-- OpenCode only. start-herdr rejects --gpu-box for every other harness.
-- One-time check on the t4g box: cat /etc/agent-workbench/workbench.env should show port 11435. If it shows 11434 or the line is missing, that box predates the proxy change and needs an EC2 stack redeploy.
+- Without Herdr: `start-pi ~/some-repo --gpu-box` or `start-opencode ~/some-repo --gpu-box`. The agent stops if you close the terminal.
+- Pi and OpenCode only. start-herdr rejects --gpu-box for every other harness.
 
-Both paths: --gpu-box sets Qwen as the default model. Switch with /model and you are on the other provider that doesn't use the gpu box.
+Both paths: --gpu-box sets the GPU box model as the default. Switch with /model and you are on the other provider that doesn't use the gpu box.
 
 ### Capacity and instance size
 
 `workbench llm up` tries Spot capacity first, unless AWS scores it as unlikely to succeed. If AWS has no Spot capacity, the command clears the failed GPU stack and retries once with On-Demand capacity.
 
-The default box is a `g6e.xlarge` (L40S, 48 GB VRAM) serving a 131,072-token context. Override both with env vars on `workbench llm up`:
+The default box is a `g6e.xlarge` (L40S, 48 GB VRAM) serving `qwen4:35b-a3b` with a 262,144-token context.
+
+If `ollama ps` on the box shows less than `100% GPU`, the context is too large for the card. Go back to 131,072 on both sides:
 
 ```shell
-WORKBENCH_LLM_INSTANCE_TYPE=g6.xlarge WORKBENCH_LLM_CONTEXT_LENGTH=32768 workbench llm up
+WORKBENCH_LLM_CONTEXT_LENGTH=131072 workbench llm up
+LOCAL_LLM_CONTEXT_LENGTH=131072 start-opencode --gpu-box
 ```
 
-The KV cache costs ~128 KB per token, so context must fit the card next to the ~15 GB of model weights: a 24 GB `g6.xlarge` caps near 48K, the 48 GB `g6e.xlarge` fits 131K with room to spare. The model cache is keyed by model tag, so switching instance types does not re-pull the model.
+To run Qwen 3.8 instead, set the model when you start the box. The launchers detect it. To switch models, run `workbench llm down` first.
+
+```shell
+WORKBENCH_LLM_MODEL=qwen3.8:27b workbench llm up
+```
+
+Qwen 4 needs a 48 GB card. Qwen 3.8 defaults to a 131,072-token context, and can also run on a cheaper 24 GB card if you accept a much smaller one:
+
+```shell
+WORKBENCH_LLM_MODEL=qwen3.8:27b WORKBENCH_LLM_INSTANCE_TYPE=g6.xlarge WORKBENCH_LLM_CONTEXT_LENGTH=32768 workbench llm up
+```
+
+For Qwen 3.8, a 24 GB `g6.xlarge` caps near 48K context. Each model has its own copy in S3, kept until you delete it, so switching models or instance types does not download it again.
 
 ### Rebuilds and idle shutdown
 
@@ -104,17 +119,19 @@ It serves the same model at `agent-llm:11435`; the launcher needs no other chang
 
 ## Model settings
 
-Defaults to `medium` thinking. Set it before the launcher command to override:
+Thinking starts at `high` for Qwen 4 and `medium` for Qwen 3.8. Set it before the launcher command to override:
 
 ```shell
-LOCAL_LLM_REASONING_EFFORT=low start-opencode --local-model
+LOCAL_LLM_REASONING_EFFORT=low start-opencode --gpu-box
 ```
 
-Values: `none`, `low`, `medium`, `high`. Applies to `start-opencode` and `start-pi`. Change it in a session with `Shift+Tab` in pi, or `/effort` in Qwen Code.
+Values: `none`, `low`, `medium`, `high`. Qwen 4 has no `medium`. Applies to `start-opencode` and `start-pi`. Change it in a session with `Ctrl+T` in OpenCode, `Shift+Tab` in pi, or `/effort` in Qwen Code. Pi starts with the thinking text hidden. Press `Ctrl+T` in pi to show it.
+
+Qwen 4 tool calls can fail on Ollama, more often at higher thinking levels. If that happens, lower the level to `low` or `none`.
 
 Thinking level reaches the model either way. Ollama's OpenAI-compatible route maps `reasoning_effort` onto its own `Think` field, so `none`, `low`, `medium` and `high` all land. Ollama turns thinking on by default when the field is absent. Its native `think` parameter does **not** work on this route — only `reasoning_effort` does.
 
-Context length defaults to 131072 and follows `OLLAMA_CONTEXT_LENGTH` from the box. Override it with `LOCAL_LLM_CONTEXT_LENGTH` when the box runs a smaller context, or the harness sends prompts the server truncates.
+The launchers tell each agent the context length: 262144 for Qwen 4 and 131072 for Qwen 3.8. If you start the box with a different `WORKBENCH_LLM_CONTEXT_LENGTH`, set `LOCAL_LLM_CONTEXT_LENGTH` to the same number when you start the agent. Otherwise Ollama may silently cut off long sessions.
 
 ## Where each harness reads the model
 
