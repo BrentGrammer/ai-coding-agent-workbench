@@ -15,9 +15,8 @@ const DEFAULT_CONTEXT_LENGTH = 131072;
 const DEFAULT_KV_CACHE_TYPE = "q8_0";
 const SPOT = "spot";
 const ON_DEMAND = "on-demand";
-// The AMI snapshot size. It leaves room for two models, since a single card
-// caps a usable model near its VRAM size.
-const DISK_GIB = 75;
+// The AMI snapshot needs at least 75 GB.
+const DISK_GIB = 100;
 const INSTANCE_NAME = "agent-workbench-gpu-llm";
 const DEFAULT_LLM_MODEL = "qwen3.8:27b";
 const TAILSCALE_AUTH_KEY_PARAMETER =
