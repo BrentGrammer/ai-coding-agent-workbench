@@ -4,8 +4,8 @@ Plan agreed on 2026-12-24. The code changes are done. The real-box checks have s
 
 ## Start here
 
-- **Status:** code finished. The first run on a real AWS box went well on 2026-12-24.
-- **Branch:** `qwen4-gpu-box`.
+- **Status:** working in Pi on this computer and on the EC2 box, tested on 2026-12-24.
+- **Branch:** merged into `main`.
 - **Remaining:** the checks at the end of this page.
 - **Who deploys:** the user runs `workbench llm up` and other cloud commands. Agents must not use AWS credentials.
 - **Not part of this work:** replacing the EC2 workbench box, and comparing Qwen 3.8 with Qwen 4 on coding tasks.
