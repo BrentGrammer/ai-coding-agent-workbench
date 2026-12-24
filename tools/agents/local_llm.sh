@@ -4,10 +4,9 @@
 
 LOCAL_OLLAMA_PORT=11434
 LOCAL_PROXY_PORT=11435
-# The GPU box joins the tailnet under this name and serves LLM_MODEL from the
-# CDK stack. Set USE_GPU_BOX=true to target it instead of a local Ollama.
+# The GPU box joins the tailnet under this name. Set USE_GPU_BOX=true to target
+# it instead of a local Ollama.
 GPU_BOX_HOST=agent-llm
-GPU_BOX_MODEL=qwen3.8:27b
 LOCAL_PROXY_BIND="${WORKBENCH_LLM_PROXY_BIND:-127.0.0.1}"
 LOCAL_LLM_STATE_DIR="$HOME/.local/state/agent-workbench"
 
@@ -124,6 +123,27 @@ defaultLocalLlmModelForHost() {
   esac
 }
 
+model_served_by_box() {
+  require_jq
+  local models
+  if ! models="$(curl -fsS --max-time 10 "$LOCAL_LLM_BASE_URL/models" |
+    jq -r '.data[]?.id')"; then
+    echo "ERROR: No answer from the model server at $LOCAL_LLM_BASE_URL." >&2
+    echo "Check that the GPU box is running: workbench llm status" >&2
+    return 1
+  fi
+  if [ -z "$models" ]; then
+    echo "ERROR: The GPU box has no model yet. It may still be downloading." >&2
+    return 1
+  fi
+  if [[ "$models" == *$'\n'* ]]; then
+    echo "ERROR: The server has several models. Set LOCAL_LLM_MODEL to one of:" >&2
+    echo "$models" >&2
+    return 1
+  fi
+  echo "$models"
+}
+
 # Sets the local LLM configuration and starts host Ollama and its proxy.
 # On EC2, workbench.env points at the GPU box, so nothing local starts.
 resolve_local_llm() {
@@ -135,18 +155,18 @@ resolve_local_llm() {
   fi
   if [ "${USE_GPU_BOX:-false}" = true ]; then
     LOCAL_LLM_BASE_URL="${LOCAL_LLM_BASE_URL:-http://$GPU_BOX_HOST:$LOCAL_PROXY_PORT/v1}"
-    LOCAL_LLM_MODEL="${LOCAL_LLM_MODEL:-$GPU_BOX_MODEL}"
   fi
   LOCAL_LLM_BASE_URL="${LOCAL_LLM_BASE_URL:-http://host.docker.internal:$LOCAL_PROXY_PORT/v1}"
-  LOCAL_LLM_MODEL="${LOCAL_LLM_MODEL:-$(defaultLocalLlmModelForHost)}"
   LOCAL_LLM_CONTEXT_LENGTH="${LOCAL_LLM_CONTEXT_LENGTH:-${OLLAMA_CONTEXT_LENGTH:-131072}}"
   # none | low | medium | high
   LOCAL_LLM_REASONING_EFFORT="${LOCAL_LLM_REASONING_EFFORT:-medium}"
   if [[ "$LOCAL_LLM_BASE_URL" == *host.docker.internal* ]]; then
+    LOCAL_LLM_MODEL="${LOCAL_LLM_MODEL:-$(defaultLocalLlmModelForHost)}"
     start_local_ollama
     start_local_inference_proxy
   else
     use_tailnet_address
+    LOCAL_LLM_MODEL="${LOCAL_LLM_MODEL:-$(model_served_by_box)}"
   fi
 }
 

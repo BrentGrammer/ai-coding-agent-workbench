@@ -36,10 +36,6 @@ fi
 install -d -m 755 /etc/agent-workbench
 touch /etc/agent-workbench/workbench.env
 chmod 644 /etc/agent-workbench/workbench.env
-grep -q '^LOCAL_LLM_BASE_URL=' /etc/agent-workbench/workbench.env ||
-  echo 'LOCAL_LLM_BASE_URL=http://agent-llm:11435/v1' >> /etc/agent-workbench/workbench.env
-grep -q '^LOCAL_LLM_MODEL=' /etc/agent-workbench/workbench.env ||
-  echo 'LOCAL_LLM_MODEL=qwen3.8:27b' >> /etc/agent-workbench/workbench.env
 
 export DEBIAN_FRONTEND=noninteractive
 
@@ -109,7 +105,6 @@ fi
 
 echo "== Workbench files"
 install -d -m 755 /etc/agent-workbench /etc/claude-code /usr/local/libexec /usr/local/lib/agent-workbench
-rm -f /usr/local/bin/herdr-pane
 
 install -m 755 "$REPO_DIR/runtime/herdr-session" /usr/local/bin/herdr-session
 install -m 755 "$REPO_DIR/runtime/workbench-pane-shell" /usr/local/bin/workbench-pane-shell
@@ -124,7 +119,6 @@ install -m 644 "$REPO_DIR/infra/aws/ec2/github-token-relay-service.mjs" /usr/loc
 
 install -m 644 "$REPO_DIR/tools/agents/local_llm.sh" /usr/local/lib/agent-workbench/local_llm.sh
 install -m 755 "$REPO_DIR/infra/aws/ec2/start-herdr" /usr/local/bin/start-herdr
-rm -f /usr/local/bin/workbench-open
 install -m 755 "$REPO_DIR/infra/aws/ec2/workbench-idle-stop" /usr/local/bin/workbench-idle-stop
 
 install -m 644 "$REPO_DIR/tools/agents/config/claude/settings.json" /etc/claude-code/managed-settings.json

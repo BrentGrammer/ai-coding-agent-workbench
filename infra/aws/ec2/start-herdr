@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-USE_LOCAL_MODEL=false
+USE_GPU_BOX=false
 WORKBENCH_YOLO=false
 POSITIONAL=()
 for arg in "$@"; do
@@ -10,11 +10,10 @@ for arg in "$@"; do
       echo "Usage: start-herdr [agent] [workspace-dir] [--gpu-box] [-y]"
       echo "Agents: agy claude cline codex cursor devin grok kilo muse opencode pi qwen. Default: cursor in the current directory."
       echo "--gpu-box: use the GPU box from workbench.env. opencode only."
-      echo "--local-model: the same thing, kept for compatibility."
       echo "-y: skip permission prompts. antigravity (agy) only."
       exit 0
       ;;
-    --local-model | --gpu-box) USE_LOCAL_MODEL=true ;;
+    --gpu-box) USE_GPU_BOX=true ;;
     -y) WORKBENCH_YOLO=true ;;
     -*)
       echo "ERROR: Unknown option: $arg" >&2
@@ -45,7 +44,7 @@ if [ "$WORKBENCH_YOLO" = true ]; then
   fi
   session_suffix="${session_suffix}-yolo"
 fi
-if [ "$USE_LOCAL_MODEL" = true ]; then
+if [ "$USE_GPU_BOX" = true ]; then
   if [ "$WORKBENCH_AGENT" != opencode ]; then
     echo "ERROR: --gpu-box supports opencode only, not $WORKBENCH_AGENT." >&2
     exit 1
@@ -63,8 +62,8 @@ if [ "$USE_LOCAL_MODEL" = true ]; then
   echo "Model: $LOCAL_LLM_MODEL at $LOCAL_LLM_BASE_URL"
 fi
 
-# Key the session to the workspace firectory name/path (like local_workspace.sh does) so a stale
-# server from another project is never reused. It used to just key sessions as "main" which spun up other sessions in different projects.
+# Key the session to the workspace so a server from another project is never
+# reused.
 workspace_name="$(
   basename "$WORKSPACE_DIR" |
     tr '[:upper:]_' '[:lower:]-' |

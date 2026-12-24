@@ -5,7 +5,7 @@ Runs an open model instead of a hosted API. Works with `start-opencode`, `start-
 - **Local host** — `--local-model`. Runs Ollama on macOS or Linux without cloud resources.
 - **GPU box** — `--gpu-box`. Runs on AWS or DigitalOcean through Tailscale.
 
-`--local-model` runs the model on the host. `--gpu-box` runs it on a remote GPU box. The hostname, port, and model are built in, so there is nothing to type. Set `LOCAL_LLM_BASE_URL` or `LOCAL_LLM_MODEL` only if you want to override them.
+`--local-model` runs the model on the host. `--gpu-box` runs it on a remote GPU box. The hostname and port are built in, and the launcher asks the GPU box which model it is running, so there is nothing to type. Set `LOCAL_LLM_BASE_URL` or `LOCAL_LLM_MODEL` only if you want to override them.
 
 - [Prerequisites](#prerequisites)
 - [Run locally](#run-locally)
@@ -66,7 +66,6 @@ start-qwen --gpu-box
 5. `workbench llm down` # back on your local host, when done
 
 - OpenCode only. start-herdr rejects --gpu-box for every other harness.
-- One-time check on the t4g box: cat /etc/agent-workbench/workbench.env should show port 11435. If it shows 11434 or the line is missing, that box predates the proxy change and needs an EC2 stack redeploy.
 
 Both paths: --gpu-box sets Qwen as the default model. Switch with /model and you are on the other provider that doesn't use the gpu box.
 

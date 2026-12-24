@@ -19,7 +19,7 @@ const ON_DEMAND = "on-demand";
 // caps a usable model near its VRAM size.
 const DISK_GIB = 75;
 const INSTANCE_NAME = "agent-workbench-gpu-llm";
-export const LLM_MODEL = "qwen3.8:27b";
+const DEFAULT_LLM_MODEL = "qwen3.8:27b";
 const TAILSCALE_AUTH_KEY_PARAMETER =
   "/coding-agent-workbench/tailscale/llm-auth-key";
 const DEFAULT_REPO_URL =
@@ -53,6 +53,8 @@ export class WorkbenchLlmStack extends cdk.Stack {
     const instanceType =
       (this.node.tryGetContext("llmInstanceType") as string) ??
       DEFAULT_INSTANCE_TYPE;
+    const model =
+      (this.node.tryGetContext("llmModel") as string) ?? DEFAULT_LLM_MODEL;
     const contextLength = Number(
       this.node.tryGetContext("llmContextLength") ?? DEFAULT_CONTEXT_LENGTH,
     );
@@ -101,7 +103,7 @@ export class WorkbenchLlmStack extends cdk.Stack {
       "set -euo pipefail",
       "hostnamectl set-hostname agent-llm",
       "mkdir -p /etc/agent-workbench",
-      `printf 'AWS_REGION=%s\\nLLM_CACHE_BUCKET=%s\\nLLM_MODEL=%s\\nOLLAMA_CONTEXT_LENGTH=%s\\nOLLAMA_KV_CACHE_TYPE=%s\\n' '${this.region}' '${props.cacheBucket.bucketName}' '${LLM_MODEL}' '${contextLength}' '${kvCacheType}' > /etc/agent-workbench/workbench.env`,
+      `printf 'AWS_REGION=%s\\nLLM_CACHE_BUCKET=%s\\nLLM_MODEL=%s\\nOLLAMA_CONTEXT_LENGTH=%s\\nOLLAMA_KV_CACHE_TYPE=%s\\n' '${this.region}' '${props.cacheBucket.bucketName}' '${model}' '${contextLength}' '${kvCacheType}' > /etc/agent-workbench/workbench.env`,
       "chmod 644 /etc/agent-workbench/workbench.env",
       "export DEBIAN_FRONTEND=noninteractive",
       "apt-get update",
