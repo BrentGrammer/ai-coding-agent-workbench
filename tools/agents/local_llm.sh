@@ -221,7 +221,8 @@ pi_default_model_settings() {
     '{
        defaultProvider: "local-llm",
        defaultModel: $model,
-       defaultThinkingLevel: (if $thinking == "none" then "off" else $thinking end)
+       defaultThinkingLevel: (if $thinking == "none" then "off" else $thinking end),
+       hideThinkingBlock: true
      }'
 }
 

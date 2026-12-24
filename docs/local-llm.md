@@ -124,7 +124,7 @@ Thinking starts at `high` for Qwen 4 and `medium` for Qwen 3.8. Set it before th
 LOCAL_LLM_REASONING_EFFORT=low start-opencode --gpu-box
 ```
 
-Values: `none`, `low`, `medium`, `high`. Qwen 4 has no `medium`. Applies to `start-opencode` and `start-pi`. Change it in a session with `Ctrl+T` in OpenCode, `Shift+Tab` in pi, or `/effort` in Qwen Code.
+Values: `none`, `low`, `medium`, `high`. Qwen 4 has no `medium`. Applies to `start-opencode` and `start-pi`. Change it in a session with `Ctrl+T` in OpenCode, `Shift+Tab` in pi, or `/effort` in Qwen Code. Pi starts with the thinking text hidden. Press `Ctrl+T` in pi to show it.
 
 Qwen 4 tool calls can fail on Ollama, more often at higher thinking levels. If that happens, lower the level to `low` or `none`.
 
