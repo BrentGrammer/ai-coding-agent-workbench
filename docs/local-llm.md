@@ -65,14 +65,14 @@ start-qwen --gpu-box
 4. `start-herdr opencode ~/some-repo --gpu-box` # on the t4g box
 5. `workbench llm down` # back on your local host, when done
 
-- OpenCode only. start-herdr rejects --gpu-box for claude, codex, and cursor.
+- OpenCode only. start-herdr rejects --gpu-box for every other harness.
 - One-time check on the t4g box: cat /etc/agent-workbench/workbench.env should show port 11435. If it shows 11434 or the line is missing, that box predates the proxy change and needs an EC2 stack redeploy.
 
 Both paths: --gpu-box sets Qwen as the default model. Switch with /model and you are on the other provider that doesn't use the gpu box.
 
 ### Capacity and instance size
 
-`workbench llm up` tries Spot capacity first. If AWS has no Spot capacity, the command clears the failed GPU stack and retries once with On-Demand capacity.
+`workbench llm up` tries Spot capacity first, unless AWS scores it as unlikely to succeed. If AWS has no Spot capacity, the command clears the failed GPU stack and retries once with On-Demand capacity.
 
 The default box is a `g6e.xlarge` (L40S, 48 GB VRAM) serving a 131,072-token context. Override both with env vars on `workbench llm up`:
 

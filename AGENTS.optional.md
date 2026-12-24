@@ -1,10 +1,6 @@
 # Optional Skills and Tools Instructions
 
-Optional skills and tools are opt-in. Do not assume they are installed unless their files or commands are present.
-
-## Communication
-
-- If `~/.agents/skills/unslop/SKILL.md` exists, read and follow it for writing and responses.
+Optional skills and tools are installed by default, but a launch flag can leave some out. Do not assume they are installed unless their files or commands are present.
 
 ## Tools
 
@@ -18,4 +14,4 @@ Default label vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `read
 
 ### Domain docs
 
-Use `CONTEXT.md` when it exists and the ADRs under `docs/adr/`. See `docs/agents/domain.md`.
+Use `GLOSSARY.md` when it exists and the ADRs under `docs/adr/`. See `docs/agents/domain.md`.

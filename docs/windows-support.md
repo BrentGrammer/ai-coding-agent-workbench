@@ -6,7 +6,7 @@ The host launchers support macOS and project-tested Omarchy. macOS uses Docker D
 
 ## Goal
 
-Run the Herdr and Hunk workbench with Claude, Codex, and OpenCode from native Windows while preserving Docker Sandbox isolation, network policies, credential handling, and reusable agent logins.
+Run the Herdr workbench with Claude, Codex, and OpenCode from native Windows while preserving Docker Sandbox isolation, network policies, credential handling, and reusable agent logins.
 
 ## Approach
 
@@ -15,7 +15,7 @@ Run the Herdr and Hunk workbench with Claude, Codex, and OpenCode from native Wi
 3. Add Windows project-path handling and Docker Desktop startup.
 4. Support Windows Terminal with a configurable current-terminal fallback.
 5. Replace the Bash command wrappers with cross-platform entry points.
-6. Validate sandbox creation, reuse, authentication, Herdr panes, Hunk, clipboard behavior, file edits, network restrictions, and clean shutdown.
+6. Validate sandbox creation, reuse, authentication, Herdr panes, clipboard behavior, file edits, network restrictions, and clean shutdown.
 
 ## Delivery order
 

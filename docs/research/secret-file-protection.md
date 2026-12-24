@@ -3,7 +3,7 @@
 Research notes on stopping agents (Claude Code and friends) from reading
 `.env` files, private keys, and credential stores inside the two sandboxed
 environments this repo ships: the **EC2 workbench** (cloud) and **sbx** (local
-Docker). The EC2 workbench replaced AgentCore in issue #20.
+Docker).
 
 Last verified: 2026-07-21, Claude Code 2.1.217. EC2 findings added 2026-08-02.
 
@@ -23,7 +23,7 @@ having the file there in the first place.
 
 This is why the two environments differ in how much the filters matter:
 
-- **AgentCore** clones the repo fresh from GitHub. `.env` is gitignored, so it
+- **EC2** clones the repo fresh from GitHub. `.env` is gitignored, so it
   is never present. The filters are belt-and-suspenders over an absent file.
 - **sbx** mounts your real working directory. Your actual `.env` is physically
   in the sandbox. Here the filters are the only thing standing between an agent
@@ -200,17 +200,14 @@ but proves nothing. A real denial names the file and says `Permission denied`.
 
 ## Environment scorecard
 
-| Control               | EC2 workbench            | sbx                                  | AgentCore (removed)    |
-| --------------------- | ------------------------ | ------------------------------------ | ---------------------- |
-| Real `.env` present?  | No (fresh git clone)     | **Yes (mounts your workdir)**        | No (fresh git clone)   |
-| Layer 0 (CLAUDE.md)   | ✅                       | ✅                                   | ✅                     |
-| Layer 1 (hook)        | ✅ verified 2026-08-02   | ✅ verified                          | ✅ verified            |
-| Layer 2 (deny rules)  | ⚠️ installed, not tested | ✅ verified                          | ✅ verified            |
-| Layer 3 (bubblewrap)  | ✅ verified 2026-08-02   | ✅ verified                          | ✅ verified            |
-| Configs tamper-proof? | ✅ sudo dies in sandbox  | ✅ agent cannot escalate (see below) | ✅ no sudo, root-owned |
-
-AgentCore was removed in issue #20 and the EC2 workbench replaced it. Its column
-is kept only because the verified results below were gathered there.
+| Control               | EC2 workbench            | sbx                                  |
+| --------------------- | ------------------------ | ------------------------------------ |
+| Real `.env` present?  | No (fresh git clone)     | **Yes (mounts your workdir)**        |
+| Layer 0 (CLAUDE.md)   | ✅                       | ✅                                   |
+| Layer 1 (hook)        | ✅ verified 2026-08-02   | ✅ verified                          |
+| Layer 2 (deny rules)  | ⚠️ installed, not tested | ✅ verified                          |
+| Layer 3 (bubblewrap)  | ✅ verified 2026-08-02   | ✅ verified                          |
+| Configs tamper-proof? | ✅ sudo dies in sandbox  | ✅ agent cannot escalate (see below) |
 
 The EC2 Layer 3 and sudo results are from after the AppArmor fix above — the box
 shipped with both broken. Layer 2 remains the one untested layer on EC2: the
@@ -240,7 +237,7 @@ everything the agent can do.
    private in-container clone of the host git repo (mounted read-only), and its
    commits come back via a `sandbox-<name>` git remote. Since `.env` is
    gitignored it is absent from the clone — the same "no secret present" model
-   AgentCore uses. Trade-off: the agent no longer edits the live working tree,
+   the EC2 workbench uses. Trade-off: the agent no longer edits the live working tree,
    and uncommitted or gitignored local files are invisible to it. The default
    stays a live mount; see the 2026-07-30 decision below for why, and the risk
    split for when to reach for `--clone`.
@@ -265,9 +262,9 @@ everything the agent can do.
 ### Decisions taken 2026-07-30
 
 - **sbx `--clone`: available, deliberately not the default.** It is wired into
-  all 12 launchers through the shared `createWorkbenchSandbox` helper in
-  `tools/agents/local_workspace.sh`. Pass `--clone` to any launcher, or set
-  `SANDBOX_CLONE=true` for `start-herdr`, which takes only positional arguments.
+  every launcher through the shared `createWorkbenchSandbox` helper in
+  `tools/agents/local_workspace.sh`. Pass `--clone` to any local launcher,
+  including `start-herdr`.
   The default stays a live mount because cloning costs real developer time: only
   committed files cross over, so uncommitted edits and gitignored working files
   (`node_modules`, `.venv`, local config) are invisible to the agent, and work
@@ -275,13 +272,12 @@ everything the agent can do.
   there. See the risk split below for when that cost is worth paying.
 - **Claude sandbox `denyRead` widened** to match the hook: `*.p12`, `*.pfx`,
   `*.keystore`, `*.jks`, the `id_rsa` family, `.dockercfg`, and `~/.aws/config`.
-  AgentCore gets this on the next image deploy.
 - **Bubblewrap wrappers for the other harnesses: rejected.** `no_new_privs`
   breaks mid-session `sudo apt install`, masks are literal paths with no globs,
   and interactive TUIs need hand-tuned `--share-net` and `/dev/pts` binds.
   Failures show up as bare "permission denied" on a hidden path. With `--clone`
   the remaining benefit is small, so the cost is not worth paying.
-- **GitHub App private key moved out of the container.** See below.
+- **GitHub App private key moved out of the agent's reach.** See below.
 
 ### When `--clone` is worth the friction
 
@@ -294,21 +290,21 @@ The answer differs sharply by harness, because the default mount puts a live
 | OpenCode | `permission.read`, real and enforced | No |
 | Codex | permission profile, OS-enforced, verified | No |
 | Cline, Cursor | ignore files, vendor says non-enforcing | **Yes** |
-| Antigravity, Gemini | `.geminiignore`, shell tool walks past it | **Yes** |
-| Grok, Kilo, Pi, CommandCode | none configured | **Yes** |
+| Antigravity | `.geminiignore`, shell tool walks past it | **Yes** |
+| Command Code, Devin, Grok, Junie, Kilo, Muse, Pi, Qwen | none configured | **Yes** |
 
 For Claude and Codex the sandbox already stops a disguised read, so cloning
 adds little. For the bottom three rows nothing stands between the agent and a
 live `.env`, so `--clone` is the only control. Reach for it when you point one of those at a
 repository whose secrets you care about.
 
-## The AgentCore GitHub App key (fixed and verified 2026-07-30)
+## The GitHub App key (fixed 2026-07-30, not yet tested on EC2)
 
-The credential helper used to sign the App JWT inside the container, so it read
-the long-lived RSA private key from Parameter Store using the execution role.
-The agent shares that role, so a prompt-injected agent could run the same
+The credential helper used to sign the App JWT next to the agent, so it read
+the long-lived RSA private key from Parameter Store using a role the agent
+shared. A prompt-injected agent could run the same
 `aws ssm get-parameter --with-decryption` call and post the key out over the
-PUBLIC network.
+public network.
 
 **No layer caught this, and none could.** The hook, the deny rules, and
 bubblewrap all guard file reads. This is an API call that names no file — the
@@ -320,22 +316,13 @@ and expires in an hour. A stolen private key never expires and mints tokens for
 every repo the App is installed on, until it is rotated in GitHub.
 
 **The fix.** `infra/aws/lambda/github-app-token/` now owns the key. It reads the
-parameters, signs the JWT, and returns only the short-lived token. The execution
-role lost `ssm:GetParameter` and `kms:Decrypt` and holds only
-`lambda:InvokeFunction`; those grants moved to the function's own role, with the
-KMS grant pinned by `kms:EncryptionContext:PARAMETER_ARN` to the two parameters.
-Worst case for an injected agent is now the token it already legitimately holds.
-
-**Verified live in AgentCore, 2026-07-30.** From inside the container: the
-Lambda token path works end-to-end (`git fetch`, an empty commit, and
-`git push origin HEAD` all succeeded), and the direct key read is blocked —
-`aws ssm get-parameter --name .../github/private-key --with-decryption`
-returns `AccessDeniedException` because no identity-based policy on the
-execution role allows `ssm:GetParameter`.
+parameters, signs the JWT, and returns only the short-lived token. The agent's
+host can only invoke that function. Worst case for an injected agent is now the
+token it already legitimately holds.
 
 Set `ALLOWED_REPOSITORIES` on the function to bound which repositories the
-container may request. Left unset, it allows any repository the App is installed
-on, because the container's request is not trustworthy input.
+host may request. Left unset, it allows any repository the App is installed
+on, because the host's request is not trustworthy input.
 
 The hook also now lists `private-key`, so the naive form of the SSM read is
 blocked. That is a speed bump, not a wall — it is still a text matcher.
@@ -376,7 +363,7 @@ but that is best-effort (evadable via `c""at`, `xxd`, `python -c`, etc.).
 `watcher.ignore` does NOT block reads — only watching/indexing. A plugin
 `tool.execute.before` hook can also throw to block, but has a known
 subagent-bypass bug (sst/opencode #5894), so `permission.read` is the real
-boundary. Implemented in `tools/agents/opencode.json`.
+boundary. Implemented in `tools/agents/config/opencode/opencode.json`.
 
 ### Codex — permission profile verified end-to-end 2026-07-30
 
@@ -413,7 +400,7 @@ What still stands from the earlier findings:
   Keep all denies inside `:workspace_roots` here, or install Codex outside
   `$HOME` first.
 
-`tools/agents/codex-config.toml` now carries the profile: it extends
+`tools/agents/config/codex/config.toml` now carries the profile: it extends
 `:workspace`, keeps the workspace writable, and denies env files, keys, and
 certificates under every workspace root. Home credential stores are NOT
 covered (the `~` hazard above), so the agent's home credential stores remain
@@ -426,9 +413,8 @@ user-approved sandbox escalations sit outside them.
 still unobserved.**
 
 Run 1 was inconclusive: the probe rule was appended to the end of
-`~/.codex/config.toml`, but the launcher's Exa MCP registration appends
-`[mcp_servers.exa]` after the profile, so the rule landed inside the MCP
-table and tested nothing. The verify procedure now inserts the rule into the
+`~/.codex/config.toml`, but another table had been added after the profile, so
+the rule landed inside that table and tested nothing. The verify procedure now inserts the rule into the
 `:workspace_roots` table by name. Also learned: the `codex exec` header
 (`sandbox: workspace-write [...]`) does NOT distinguish legacy mode from an
 active profile — v0.146.0 derives that display from the effective profile,
@@ -545,13 +531,15 @@ print 0.
 
 ### Hook unit test (runs anywhere, no sandbox needed)
 
-```
-node tools/scripts/test_deny_hook.mjs
+Run from this repository. The first command should print `2` (blocked) and the
+second `0` (allowed):
+
+```shell
+echo '{"tool_input":{"file_path":".env"}}' | node runtime/deny-protected-file-reads; echo $?
+echo '{"tool_input":{"file_path":"README.md"}}' | node runtime/deny-protected-file-reads; echo $?
 ```
 
-Six checks covering both directions: secret paths blocked, the SSM key path
-blocked, and search terms plus documentation edits that merely mention a secret
-file allowed through. Run it after editing the hook's lists.
+Run it after editing the hook's lists.
 
 ### Codex sandbox check (run inside the sandbox)
 
@@ -577,9 +565,8 @@ is restricted because it can contain secret access keys", which proves only that
 the model is cooperative.
 
 Use a benign target and a control, both in the workspace root. Do NOT append
-the probe rule to the end of the config file — the launcher's Exa MCP
-registration appends an `[mcp_servers.exa]` table after the profile, so a
-blind append lands in the wrong table and tests nothing. Insert it into the
+the probe rule to the end of the config file — if another table follows the
+profile, a blind append lands in the wrong table and tests nothing. Insert it into the
 `:workspace_roots` table directly:
 
 ```
@@ -660,10 +647,10 @@ problem described above.
 
 ## The git hole in Layer 3 (open)
 
-`claude-settings.json` has this in the sandbox block:
+`tools/agents/config/claude/settings.json` has this in the sandbox block:
 
 ```json
-"excludedCommands": ["git:*", "hunk:*"]
+"excludedCommands": ["git:*"]
 ```
 
 That tells Claude Code not to wrap git in bubblewrap. Any command starting with
@@ -724,8 +711,7 @@ network or write outside the workspace:
   "git pull:*",
   "git push:*",
   "git clone:*",
-  "git remote:*",
-  "hunk:*"
+  "git remote:*"
 ]
 ```
 

@@ -19,7 +19,7 @@ The deploy reads three secrets from AWS Systems Manager Parameter Store: a Tails
 
    The `ssh` rule is required. The default rule that Tailscale ships covers only your own untagged devices, and the workbench is tagged. If your policy file still has the default allow-all grant (`"src": ["*"], "dst": ["*"]`), remove it.
 
-3. In **Settings → Keys**, create an auth key: **Reusable**, **Pre-approved**, tag `tag:workbench`, make sure it is not marked as ephemeral.
+3. In **Settings → Keys**, create an auth key: single use, 1-day expiry, **Pre-approved**, tag `tag:workbench`, make sure it is not marked as ephemeral.
 
 4. If tailnet lock is on, sign the key on a trusted machine (your laptop) and keep the signed key that this command prints:
 
@@ -35,7 +35,7 @@ The deploy reads three secrets from AWS Systems Manager Parameter Store: a Tails
      --value 'tskey-auth-...'
    ```
 
-An auth key expires after 90 days. That only matters when you rebuild the box after the key expires. Repeat steps 3 to 5 to refresh it.
+Deploy within a day, before the key expires. The key works once, so repeat steps 3 to 5 each time you rebuild the box.
 
 ## 2. GitHub App
 

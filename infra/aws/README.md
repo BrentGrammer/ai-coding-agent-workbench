@@ -1,6 +1,6 @@
 # Workbench AWS Stack
 
-This CDK project deploys two stacks: `AgentWorkbenchTokenStack`, the Lambda function that mints short-lived GitHub App installation tokens, and `AgentWorkbenchEc2Stack`, the persistent EC2 workbench instance. The instance never holds the GitHub App private key — it can only invoke the token Lambda.
+`npm run deploy` deploys two stacks: `AgentWorkbenchTokenStack`, the Lambda function that mints short-lived GitHub App installation tokens, and `AgentWorkbenchEc2Stack`, the persistent EC2 workbench instance. Three more stacks deploy separately: the GPU box and its model cache with `workbench llm up`, and the [operator policy](#limited-operator-profile). The instance never holds the GitHub App private key — it can only invoke the token Lambda.
 
 [AWS CDK (Cloud Development Kit)](https://github.com/aws/aws-cdk) is AWS's open source Infrastructure as Code tool for deploying and managing AWS resources.
 
@@ -49,10 +49,11 @@ npm run deploy
 Forked repositories: pass `repoUrl` so the instance clones your fork instead of the upstream repo:
 
 ```shell
-npx cdk deploy --all -c repoUrl=https://github.com/<you>/ai-coding-agent-workbench.git
+npx cdk deploy AgentWorkbenchTokenStack AgentWorkbenchEc2Stack \
+  -c repoUrl=https://github.com/<you>/ai-coding-agent-workbench.git
 ```
 
-The deploy command deploys both stacks: the token Lambda and the EC2 workbench instance.
+Do not use `--all`. It also creates the GPU box, which bills until it is destroyed.
 
 ## Rebuild and Tailscale
 
@@ -92,7 +93,7 @@ Sign in with `aws sso login` and sign out with `workbench aws-logout`.
 
 ## Maintenance
 
-- Monthly: bump the tool version pins in `ec2/setup-workbench.sh`, then run `workbench ec2 update`.
+- Monthly: bump the tool version pins in `ec2/setup-workbench.sh` and the matching pins in `tools/agents`, then run `workbench ec2 update`. Use releases that are at least one week old, unless a newer one fixes a vulnerability.
 - Quarterly: run `workbench ec2 rebuild` to get a fresh, fully patched AMI.
 
 ## Cost controls

@@ -2,19 +2,17 @@
 # Thin main sources this file when it exists.
 
 INSTALL_MATT_POCOCK_SKILLS="${INSTALL_MATT_POCOCK_SKILLS:-false}"
-INSTALL_PSTACK_SKILLS="${INSTALL_PSTACK_SKILLS:-false}"
 INSTALL_PI_WEB_SEARCH="${INSTALL_PI_WEB_SEARCH:-false}"
 INSTALL_GH="${INSTALL_GH:-false}"
 OPTIONAL_SKILL_OR_TOOL_FLAG_WAS_PASSED=false
 PROMPT_INSTRUCTION_COPY=false
 
 optional_skill_and_tool_flags_for_usage() {
-  printf '%s' " [--prompt-instruction-copy] [--matt-pocock-skills] [--pstack-skills] [--pi-web-search] [--gh] [--full]"
+  printf '%s' " [--prompt-instruction-copy] [--matt-pocock-skills] [--pi-web-search] [--gh] [--full]"
 }
 
 turn_on_all_optional_skills_and_tools() {
   INSTALL_MATT_POCOCK_SKILLS=true
-  INSTALL_PSTACK_SKILLS=true
   INSTALL_PI_WEB_SEARCH=true
   INSTALL_GH=true
 }
@@ -29,7 +27,6 @@ turn_on_optional_skill_or_tool() {
   OPTIONAL_SKILL_OR_TOOL_FLAG_WAS_PASSED=true
   case "$1" in
     --matt-pocock-skills) INSTALL_MATT_POCOCK_SKILLS=true ;;
-    --pstack-skills) INSTALL_PSTACK_SKILLS=true ;;
     --pi-web-search) INSTALL_PI_WEB_SEARCH=true ;;
     --gh) INSTALL_GH=true ;;
     --full) turn_on_all_optional_skills_and_tools ;;
@@ -41,11 +38,6 @@ turn_on_optional_skill_or_tool() {
 remember_selected_skills_and_tools() {
   if [ "$OPTIONAL_SKILL_OR_TOOL_FLAG_WAS_PASSED" != true ]; then
     turn_on_all_optional_skills_and_tools
-  fi
-  if [ "$INSTALL_MATT_POCOCK_SKILLS" = true ] || [ "$INSTALL_PSTACK_SKILLS" = true ]; then
-    INSTALL_ANY_SKILL=true
-  else
-    INSTALL_ANY_SKILL=false
   fi
 }
 
@@ -147,108 +139,48 @@ copyMissingProjectInstructions() {
   echo "Copied project instruction files to $WORKSPACE_ROOT_DIR: ${missing_instruction_files[*]}"
 }
 
-skill_agent_names_for_sandbox() {
+skill_directories_for_sandbox() {
   case "$SANDBOX_NAME" in
-    claude-*) printf '%s\n' claude-code ;;
-    codex-*) printf '%s\n' codex ;;
-    opencode-*) printf '%s\n' opencode ;;
-    cursor-*) printf '%s\n' cursor ;;
-    cline-*) printf '%s\n' cline ;;
-    commandcode-*) printf '%s\n' command-code ;;
-    kilo-*) printf '%s\n' kilo ;;
-    qwen-*) printf '%s\n' qwen-code ;;
-    pi-*) printf '%s\n' pi ;;
-    junie-*) printf '%s\n' junie ;;
-    grok-*) printf '%s\n' grok ;;
-    antigravity-*) printf '%s\n' antigravity-cli ;;
-    devin-*) printf '%s\n' devin ;;
-    # skills CLI has no muse target yet. Muse reads ~/.codex/skills natively.
-    muse-*) printf '%s\n' codex ;;
-    herdr-*) printf '%s\n' claude-code codex opencode cursor ;;
+    claude-*) printf '%s\n' .claude/skills ;;
+    codex-*|cline-*|muse-*|pi-*) printf '%s\n' .agents/skills ;;
+    opencode-*) printf '%s\n' .config/opencode/skills ;;
+    cursor-*) printf '%s\n' .cursor/skills ;;
+    commandcode-*) printf '%s\n' .commandcode/skills ;;
+    kilo-*) printf '%s\n' .kilo/skills ;;
+    qwen-*) printf '%s\n' .qwen/skills ;;
+    junie-*) printf '%s\n' .junie/skills ;;
+    grok-*) printf '%s\n' .grok/skills ;;
+    antigravity-*) printf '%s\n' .gemini/antigravity-cli/skills ;;
+    devin-*) printf '%s\n' .config/devin/skills ;;
+    herdr-*) printf '%s\n' .claude/skills .agents/skills .config/opencode/skills .cursor/skills ;;
     *) return 1 ;;
   esac
 }
 
-create_npm_global_prefix() {
-  # npx fails until the npm global prefix exists, and only "npm install -g" creates it.
-  # Harnesses installed by a shell script never run that, so make the directory first.
-  sbx exec "$SANDBOX_NAME" bash -lc '
-set -euo pipefail
-npm_prefix="$(npm config get prefix)"
-if [ ! -d "$npm_prefix/lib" ]; then
-  sudo install -d -o "$(id -un)" -g "$(id -gn)" "$npm_prefix/lib"
-fi
-'
-}
-
-allow_skills_marketplace_network() {
-  [ "${INSTALL_ANY_SKILL:-false}" = true ] || return 0
-  local host
-  for host in \
-    add-skill.vercel.sh:443 \
-    github.com:443 \
-    api.github.com:443 \
-    codeload.github.com:443 \
-    registry.npmjs.org:443
-  do
-    sbx policy allow network --sandbox "$SANDBOX_NAME" "$host"
-  done
-}
-
 install_matt_pocock_skills() {
   [ "$INSTALL_MATT_POCOCK_SKILLS" = true ] || return 0
-  local workspace_dir="$1"
-  shift
-  local agent_flags=()
-  local agent_slug
-  for agent_slug in "$@"; do
-    agent_flags+=(--agent "$agent_slug")
-  done
-  echo "Installing Matt Pocock skills for: $*"
-  if ! sbx exec "$SANDBOX_NAME" bash -lc "
-set -euo pipefail
-cd '$workspace_dir'
-npx --yes skills@1.7.4 add mattpocock/skills \
-  ${agent_flags[*]} \
-  --skill '*' \
-  --global \
-  --yes \
-  --copy
-"; then
-    echo "WARN: Could not install Matt Pocock skills for: $*" >&2
+  local skill_directories
+  if ! skill_directories="$(skill_directories_for_sandbox)"; then
+    echo "WARN: No skills folder is known for sandbox $SANDBOX_NAME." >&2
+    return 0
   fi
-}
 
-install_pstack_skills() {
-  [ "$INSTALL_PSTACK_SKILLS" = true ] || return 0
-  local workspace_dir="$1"
-  shift
-  local agent_flags=()
-  local agent_slug
-  for agent_slug in "$@"; do
-    agent_flags+=(--agent "$agent_slug")
-  done
-  local pstack_skills=(
-    unslop
-  )
-  local skill_flags=()
-  local skill_name
-  for skill_name in "${pstack_skills[@]}"; do
-    skill_flags+=(--skill "$skill_name")
-  done
-  echo "Installing PStack skills for: $*"
-  if ! sbx exec "$SANDBOX_NAME" bash -lc "
+  echo "Installing Matt Pocock skills..."
+  local skills_archive
+  skills_archive="$(mktemp)"
+  # macOS tar adds ._ metadata files unless this is set.
+  COPYFILE_DISABLE=1 tar -czf "$skills_archive" -C "$WORKBENCH_ROOT/tools/skills/matt-pocock" .
+  install_file_into_sandbox "$skills_archive" /home/agent/.cache/workbench-skills.tar.gz
+  rm -f "$skills_archive"
+
+  local skill_directory
+  for skill_directory in $skill_directories; do
+    sbx exec "$SANDBOX_NAME" bash -c "
 set -euo pipefail
-cd '$workspace_dir'
-npx --yes skills@1.7.4 add cursor/plugins/pstack \
-  ${skill_flags[*]} \
-  ${agent_flags[*]} \
-  --global \
-  --yes \
-  --copy
-"; then
-    echo "WARN: Could not install PStack skills for: $*" >&2
-  fi
+mkdir -p \"\$HOME/$skill_directory\"
+tar -xzf \"\$HOME/.cache/workbench-skills.tar.gz\" -C \"\$HOME/$skill_directory\"
+"
+  done
 }
 
 install_gh() {
@@ -261,7 +193,7 @@ install_gh() {
   sbx exec "$SANDBOX_NAME" bash -lc '
 set -euo pipefail
 source /etc/sandbox-persistent.sh 2>/dev/null || true
-gh_version=2.103.3
+gh_version=2.108.0
 if ! gh --version 2>/dev/null | grep -q "gh version $gh_version"; then
   case "$(uname -m)" in
     aarch64|arm64) gh_arch="arm64" ;;
@@ -312,40 +244,6 @@ HOOK
 '
 }
 
-install_matt_pocock_skills_plugin() {
-  [ "$INSTALL_MATT_POCOCK_SKILLS" = true ] || return 0
-  echo "Installing the Matt Pocock skills plugin for Claude Code..."
-  sbx exec "$SANDBOX_NAME" bash -lc '
-set -euo pipefail
-export PATH="$HOME/.local/bin:$PATH"
-if claude plugin list 2>/dev/null | grep -q mattpocock-skills; then
-  echo "Matt Pocock skills plugin already installed."
-else
-  claude plugin marketplace add mattpocock/skills </dev/null >/dev/null 2>&1 || true
-  claude plugin install mattpocock-skills@mattpocock </dev/null >/dev/null 2>&1 || true
-fi
-if ! claude plugin list 2>/dev/null | grep -q mattpocock-skills; then
-  echo "WARN: The Matt Pocock skills plugin did not install for Claude Code." >&2
-fi
-'
-}
-
-link_codex_skills_for_discovery() {
-  echo "Linking Codex skills into ~/.agents/skills for discovery..."
-  sbx exec "$SANDBOX_NAME" bash -lc '
-set -euo pipefail
-mkdir -p "$HOME/.agents/skills"
-for skill_dir in "$HOME/.codex/skills"/*; do
-  [ -d "$skill_dir" ] || continue
-  skill_name="$(basename "$skill_dir")"
-  case "$skill_name" in
-    .system) continue ;;
-  esac
-  ln -sfn "$skill_dir" "$HOME/.agents/skills/$skill_name"
-done
-'
-}
-
 # Pi has no built-in web search. pi-web-access uses Exa's backend by default,
 # so only Pi sandboxes may reach Exa.
 install_pi_web_search() {
@@ -363,37 +261,14 @@ export PATH="$HOME/.local/bin:$PATH"
 if grep -q pi-web-access "$HOME/.pi/agent/settings.json" 2>/dev/null; then
   echo "pi-web-access already installed."
 else
-  pi install npm:pi-web-access@0.46.0 </dev/null || echo "WARN: Could not install pi-web-access for Pi." >&2
+  pi install npm:pi-web-access@0.49.0 </dev/null || echo "WARN: Could not install pi-web-access for Pi." >&2
 fi
 '
 }
 
 install_selected_skills_and_tools() {
   remember_selected_skills_and_tools
-  local slugs=()
-  local slug
-  while IFS= read -r slug; do
-    slugs+=("$slug")
-  done < <(skill_agent_names_for_sandbox || true)
-  if [ "${#slugs[@]}" -eq 0 ]; then
-    echo "WARN: No skill-agent name for sandbox $SANDBOX_NAME." >&2
-    return 0
-  fi
-
-  create_npm_global_prefix
-  allow_skills_marketplace_network
   install_pi_web_search
-  case "$SANDBOX_NAME" in
-    claude-*|herdr-*) install_matt_pocock_skills_plugin ;;
-  esac
-  install_matt_pocock_skills "$WORKSPACE_ROOT_DIR" "${slugs[@]}"
-  install_pstack_skills "$WORKSPACE_ROOT_DIR" "${slugs[@]}"
+  install_matt_pocock_skills
   install_gh
-  case "$SANDBOX_NAME" in
-    codex-*|muse-*|herdr-*)
-      if [ "$INSTALL_ANY_SKILL" = true ]; then
-        link_codex_skills_for_discovery
-      fi
-      ;;
-  esac
 }

@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-GH_VERSION=2.103.3
-SKILLS_CLI_VERSION=1.7.4
+GH_VERSION=2.108.0
 
 export NPM_CONFIG_PREFIX="$HOME/.local/npm"
 export PATH="$HOME/.local/npm/bin:$HOME/.local/bin:$HOME/.grok/bin:$HOME/.antigravity/bin:$PATH"
 
-mkdir -p "$HOME/.local/lib" "$HOME/.agents/skills"
+mkdir -p "$HOME/.local/lib"
 
 # The wrapper takes the gh name and hands the real binary a
 # fresh GitHub App token per call, so no login is stored.
@@ -25,51 +24,8 @@ fi
 install -m 755 "$REPO_DIR/infra/aws/runtime/gh-with-app-token" "$HOME/.local/bin/gh"
 "$gh_dir/bin/gh" --version
 
-echo "Installing the Matt Pocock skills plugin for Claude Code..."
-if claude plugin list 2>/dev/null | grep -q mattpocock-skills; then
-  claude plugin update mattpocock-skills </dev/null >/dev/null 2>&1 || true
-else
-  claude plugin marketplace add mattpocock/skills </dev/null >/dev/null 2>&1 || true
-  claude plugin install mattpocock-skills@mattpocock </dev/null >/dev/null 2>&1 || true
-fi
-if ! claude plugin list 2>/dev/null | grep -q mattpocock-skills; then
-  echo "WARN: The Matt Pocock skills plugin did not install for Claude Code." >&2
-fi
-
-echo "Installing Matt Pocock skills for Codex, OpenCode, and Cursor..."
-if ! (
-  cd "$HOME"
-  npx --yes "skills@${SKILLS_CLI_VERSION}" add mattpocock/skills \
-    --agent codex \
-    --agent opencode \
-    --agent cursor \
-    --skill '*' \
-    --global \
-    --yes \
-    --copy
-) </dev/null; then
-  echo "WARN: Could not install Matt Pocock skills for Codex, OpenCode, or Cursor." >&2
-fi
-
-echo "Installing PStack skills..."
-if ! (
-  cd "$HOME"
-  npx --yes "skills@${SKILLS_CLI_VERSION}" add cursor/plugins/pstack \
-    --skill unslop \
-    --agent claude-code \
-    --agent codex \
-    --agent opencode \
-    --agent cursor \
-    --global \
-    --yes \
-    --copy
-) </dev/null; then
-  echo "WARN: Could not install PStack skills." >&2
-fi
-
-for skill_dir in "$HOME/.codex/skills"/*; do
-  [ -d "$skill_dir" ] || continue
-  skill_name="$(basename "$skill_dir")"
-  [ "$skill_name" = ".system" ] && continue
-  ln -sfn "$skill_dir" "$HOME/.agents/skills/$skill_name"
+echo "Installing Matt Pocock skills for Claude Code, Codex, OpenCode, Cursor, Cline, Muse, and Pi..."
+for skill_directory in .claude/skills .agents/skills .config/opencode/skills .cursor/skills; do
+  mkdir -p "$HOME/$skill_directory"
+  cp -R "$REPO_DIR/tools/skills/matt-pocock/." "$HOME/$skill_directory/"
 done

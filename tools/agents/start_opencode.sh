@@ -37,7 +37,7 @@ allow_opencode_network() {
 install_opencode() {
   sbx exec "$SANDBOX_NAME" bash -c '
 set -euo pipefail
-npm install -g @opencode/cli@2.3.2 --ignore-scripts
+npm install -g @opencode/cli@2.6.3 --ignore-scripts
 (cd "$(npm root -g)/@opencode/cli" && node postinstall.mjs)
 opencode --version
 '
