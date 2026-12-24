@@ -117,13 +117,9 @@ aws ec2 get-spot-placement-scores --instance-types g6e.xlarge \
 
 ## GPU box configuration
 
-The GPU box defaults to `g6e.xlarge` (L40S, 48 GB VRAM) with a 131,072-token Ollama context. `workbench llm up` passes both to the stack as CDK context, so set the env vars there:
+The GPU box defaults to `qwen4:35b-a3b` on a `g6e.xlarge` (L40S, 48 GB VRAM) with a 262,144-token context. No settings are needed. To change the model, card or context, see [Capacity and instance size](../../docs/local-llm.md#capacity-and-instance-size).
 
-```shell
-WORKBENCH_LLM_INSTANCE_TYPE=g6.xlarge WORKBENCH_LLM_CONTEXT_LENGTH=32768 workbench llm up
-```
-
-For a direct `cdk deploy`, pass `-c llmInstanceType=... -c llmContextLength=...` instead.
+For a direct `cdk deploy`, pass `-c llmModel=... -c llmInstanceType=... -c llmContextLength=...` instead.
 
 ## GPU box checks
 
@@ -135,7 +131,7 @@ Is it serving?
 curl -s http://agent-llm:11435/v1/models
 ```
 
-`data: null` means Ollama is up but the model is not loaded yet. A first-ever boot pulls 17 GB from the registry (~30 min) and uploads it to the S3 cache. Later boots restore from the cache (~5 min).
+`data: null` means Ollama is up but the model is not loaded yet. A first-ever boot pulls 37 GB from the registry and uploads it to the S3 cache, which can take over an hour. Later boots restore from the cache, which is much faster.
 
 Read the setup log. A rebuilt box has new host keys, so trust it first:
 
@@ -144,7 +140,7 @@ workbench llm trust-host
 ssh ubuntu@agent-llm 'sudo cat /var/log/cloud-init-output.log'
 ```
 
-Wait for `== Done. Serving qwen3.8:27b`.
+Wait for `== Done. Serving qwen4:35b-a3b`.
 
 If ssh or curl hangs, a dead node still holds the name and the live box joined as `agent-llm-1`:
 
@@ -160,7 +156,7 @@ Cache contents:
 aws s3 ls s3://$(aws cloudformation describe-stacks \
   --stack-name AgentWorkbenchLlmCacheStack \
   --query 'Stacks[0].Outputs[?OutputKey==`BucketName`].OutputValue' \
-  --output text)/qwen3.8:27b/ --summarize --human-readable | tail -3
+  --output text)/qwen4:35b-a3b/ --summarize --human-readable | tail -3
 ```
 
 The `_COMPLETE` key is written last. Without it the next boot pulls from the registry again.

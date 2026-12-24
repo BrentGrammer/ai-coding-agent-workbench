@@ -68,7 +68,7 @@ start-codex /path/to/project
 
 Each command creates or reuses one sandbox, installs the harness, and starts it. Complete the harness's normal sign-in flow when requested.
 
-The project directory is mounted into the sandbox by default. Claude Code, Codex, Cursor, and OpenCode receive the repository's secret-read protections.
+The project directory is mounted into the sandbox by default. Claude Code, Codex, Cursor, and OpenCode receive the repository's secret-read protections, but in Cursor and OpenCode they are partial.
 
 ### Keep secrets out with `--clone`
 
@@ -82,7 +82,7 @@ start-codex --clone /path/to/project
 
 The clone contains committed files only. Commit the work that the harness must see before you start it. A separate sandbox name prevents a cloned launch from reusing a live-mount sandbox.
 
-Use `--clone` for Cline, Cursor, Antigravity, Devin, Grok, Junie, Kilo, Muse, Pi, Qwen, and Command Code. Their own ignore rules are defense-in-depth, not a complete read barrier.
+Use `--clone` for OpenCode, Cline, Cursor, Antigravity, Devin, Grok, Junie, Kilo, Muse, Pi, Qwen, and Command Code. Their own ignore rules are defense-in-depth, not a complete read barrier.
 
 ### Remove old sandboxes
 
@@ -153,7 +153,9 @@ cd ~/workspace/project
 start-herdr codex
 ```
 
-The harnesses use their normal authentication and model defaults unless `--gpu-box` is selected for OpenCode. See [Local LLM](docs/local-llm.md#from-the-ec2-workbench-box) for that path.
+Herdr is optional. Run any harness with its `start-` command, such as `start-claude` or `start-pi`. Add `--gpu-box` to `start-pi` or `start-opencode` for the GPU box. There are no Docker sandboxes on this box, so agents run directly on it.
+
+The harnesses use their normal authentication and model defaults unless `--gpu-box` is selected for Pi or OpenCode. See [Local LLM](docs/local-llm.md#from-the-ec2-workbench-box) for that path.
 
 ### Security
 

@@ -5,7 +5,6 @@ import * as ec2 from "aws-cdk-lib/aws-ec2";
 import * as iam from "aws-cdk-lib/aws-iam";
 import * as lambda from "aws-cdk-lib/aws-lambda";
 import { Construct } from "constructs";
-import { LLM_MODEL } from "./workbench-llm-stack.ts";
 
 // Resizing is this one line plus a stop/start.
 const INSTANCE_TYPE = "t4g.large";
@@ -67,9 +66,7 @@ export class WorkbenchEc2Stack extends cdk.Stack {
       "set -euo pipefail",
       "hostnamectl set-hostname agent-workbench",
       "mkdir -p /etc/agent-workbench",
-      // This truncates, so every key the box needs belongs here. The setup
-      // script only tops up what is missing on an already-running box.
-      `printf 'AWS_REGION=%s\\nGITHUB_APP_TOKEN_FUNCTION_NAME=%s\\nLOCAL_LLM_BASE_URL=%s\\nLOCAL_LLM_MODEL=%s\\n' '${this.region}' '${props.githubTokenFunction.functionName}' '${LOCAL_LLM_BASE_URL}' '${LLM_MODEL}' > /etc/agent-workbench/workbench.env`,
+      `printf 'AWS_REGION=%s\\nGITHUB_APP_TOKEN_FUNCTION_NAME=%s\\nLOCAL_LLM_BASE_URL=%s\\n' '${this.region}' '${props.githubTokenFunction.functionName}' '${LOCAL_LLM_BASE_URL}' > /etc/agent-workbench/workbench.env`,
       "chmod 644 /etc/agent-workbench/workbench.env",
       "export DEBIAN_FRONTEND=noninteractive",
       "apt-get update",

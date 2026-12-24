@@ -20,7 +20,7 @@ resource "digitalocean_spaces_bucket" "llm_cache" {
   acl           = "private"
   force_destroy = true
 
-  # A failed 17 GB multipart upload would bill silently forever.
+  # A failed multipart upload would bill silently forever.
   lifecycle_rule {
     id                                     = "abort-incomplete-multipart"
     enabled                                = true

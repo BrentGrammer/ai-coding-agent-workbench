@@ -39,7 +39,13 @@ if mkdir "$WORKSPACE_MARKER" 2>/dev/null; then
         AGENT_ARGS=(--dangerously-skip-permissions)
       fi
       ;;
-    claude | devin | pi | cline | kilo | qwen | grok | muse)
+    pi)
+      AGENT_ARGS=()
+      if [ -n "${WORKBENCH_PI_MODEL:-}" ]; then
+        AGENT_ARGS=(--model "$WORKBENCH_PI_MODEL" --thinking "$WORKBENCH_PI_THINKING")
+      fi
+      ;;
+    claude | devin | cline | kilo | qwen | grok | muse)
       AGENT_ARGS=()
       ;;
     opencode)

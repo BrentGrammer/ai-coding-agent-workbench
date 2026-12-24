@@ -5,4 +5,10 @@ Clone repos under ~/workspace (https clone only), then start Herdr:
   cd ~/workspace/<your-repo>
   start-herdr [claude|codex|opencode|cursor|devin|pi]
 
+Or run an agent without Herdr:
+
+  start-[antigravity|claude|cline|codex|cursor|devin|grok|kilo|muse|opencode|pi|qwen]
+
+Add --gpu-box to pi or opencode to use the GPU box.
+
 

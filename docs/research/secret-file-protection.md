@@ -287,7 +287,7 @@ The answer differs sharply by harness, because the default mount puts a live
 | Harness | Read block without `--clone` | Need `--clone`? |
 | --- | --- | --- |
 | Claude | hook + deny rules + bubblewrap, all verified | No |
-| OpenCode | `permission.read`, real and enforced | No |
+| OpenCode | `read` rules enforced, but its search tool is not covered | **Yes** |
 | Codex | permission profile, OS-enforced, verified | No |
 | Cline, Cursor | ignore files, vendor says non-enforcing | **Yes** |
 | Antigravity | `.geminiignore`, shell tool walks past it | **Yes** |
@@ -347,23 +347,25 @@ regardless of what each one's config can enforce.
 | Harness     | Config read block                     | Verdict                                                                                  |
 | ----------- | ------------------------------------- | ---------------------------------------------------------------------------------------- |
 | Claude      | hook + deny rules + bubblewrap        | ✅ real, verified end-to-end                                                             |
-| OpenCode    | `permission.read` deny globs          | ✅ real, enforced (no subagent bypass)                                                   |
+| OpenCode    | `read` deny rules                     | ⚠️ `read` tool blocked, but the `grep` tool returns `.env` contents                      |
 | Codex       | permission profile deny globs         | ✅ real, verified end-to-end 2026-07-30 (OS-enforced, workspace files only)              |
 | Cline       | `.clineignore`                        | ❌ best-effort; Cline's docs say "not a security boundary", being deprecated             |
 | Cursor      | `.cursorignore`                       | ❌ best-effort; Cursor's docs say "not guaranteed", live bypasses                        |
 | Antigravity | `.geminiignore` + permission deny     | ❌ native reader blocked, but shell `cat .env` bypasses it (Google: "intended behavior") |
 ```
 
-### OpenCode — real, implemented
+### OpenCode — partial, tested on 2.6.3 on 2026-12-24
 
-`permission.read` is a genuine enforced deny-list of globs (matched last-wins);
-`.env` is denied by OpenCode's own defaults. It blocks the `read` tool with no
-subagent bypass. `permission.bash` can also deny shell patterns (`cat *.env*`),
-but that is best-effort (evadable via `c""at`, `xxd`, `python -c`, etc.).
-`watcher.ignore` does NOT block reads — only watching/indexing. A plugin
-`tool.execute.before` hook can also throw to block, but has a known
-subagent-bypass bug (sst/opencode #5894), so `permission.read` is the real
-boundary. Implemented in `tools/agents/config/opencode/opencode.json`.
+The `read` deny rules block the `read` tool, both in the project root and in
+subfolders. They do not cover the `grep` tool, because OpenCode checks its search
+text and not the file path. In the test it returned the contents of `.env`.
+
+`shell` deny rules (`cat *.env*`) are best-effort and easy to get around.
+`watcher.ignore` does not block reads. Implemented in
+`tools/agents/config/opencode/opencode.json`.
+
+In OpenCode V2 patterns, `*` also matches `/`. Write `*.env`, not `**/.env`,
+which misses files in the project root.
 
 ### Codex — permission profile verified end-to-end 2026-07-30
 
