@@ -153,7 +153,9 @@ cd ~/workspace/project
 start-herdr codex
 ```
 
-The harnesses use their normal authentication and model defaults unless `--gpu-box` is selected for OpenCode. See [Local LLM](docs/local-llm.md#from-the-ec2-workbench-box) for that path.
+Herdr is optional. Run any harness with its `start-` command, such as `start-claude` or `start-pi`. Add `--gpu-box` to `start-pi` or `start-opencode` for the GPU box. There are no Docker sandboxes on this box, so agents run directly on it.
+
+The harnesses use their normal authentication and model defaults unless `--gpu-box` is selected for Pi or OpenCode. See [Local LLM](docs/local-llm.md#from-the-ec2-workbench-box) for that path.
 
 ### Security
 

@@ -62,10 +62,11 @@ start-qwen --gpu-box
 1. `workbench llm up` # on your local host — it is a CDK deploy
 2. `workbench llm status` # confirm it is running
 3. `start-workbench` # connect to the t4g box
-4. `start-herdr opencode ~/some-repo --gpu-box` # on the t4g box
+4. `start-herdr pi ~/some-repo --gpu-box` # on the t4g box, or opencode
 5. `workbench llm down` # back on your local host, when done
 
-- OpenCode only. start-herdr rejects --gpu-box for every other harness.
+- Without Herdr: `start-pi ~/some-repo --gpu-box` or `start-opencode ~/some-repo --gpu-box`. The agent stops if you close the terminal.
+- Pi and OpenCode only. start-herdr rejects --gpu-box for every other harness.
 
 Both paths: --gpu-box sets the GPU box model as the default. Switch with /model and you are on the other provider that doesn't use the gpu box.
 

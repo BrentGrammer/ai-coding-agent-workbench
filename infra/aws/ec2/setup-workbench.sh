@@ -119,6 +119,9 @@ install -m 644 "$REPO_DIR/infra/aws/ec2/github-token-relay-service.mjs" /usr/loc
 
 install -m 644 "$REPO_DIR/tools/agents/local_llm.sh" /usr/local/lib/agent-workbench/local_llm.sh
 install -m 755 "$REPO_DIR/infra/aws/ec2/start-herdr" /usr/local/bin/start-herdr
+for agent_name in antigravity claude cline codex cursor devin grok kilo muse opencode pi qwen; do
+  install -m 755 "$REPO_DIR/infra/aws/ec2/start-agent" "/usr/local/bin/start-$agent_name"
+done
 install -m 755 "$REPO_DIR/infra/aws/ec2/workbench-idle-stop" /usr/local/bin/workbench-idle-stop
 
 install -m 644 "$REPO_DIR/tools/agents/config/claude/settings.json" /etc/claude-code/managed-settings.json

@@ -9,7 +9,7 @@ for arg in "$@"; do
     -h|--help)
       echo "Usage: start-herdr [agent] [workspace-dir] [--gpu-box] [-y]"
       echo "Agents: agy claude cline codex cursor devin grok kilo muse opencode pi qwen. Default: cursor in the current directory."
-      echo "--gpu-box: use the GPU box from workbench.env. opencode only."
+      echo "--gpu-box: use the GPU box from workbench.env. pi and opencode only."
       echo "-y: skip permission prompts. antigravity (agy) only."
       exit 0
       ;;
@@ -45,15 +45,22 @@ if [ "$WORKBENCH_YOLO" = true ]; then
   session_suffix="${session_suffix}-yolo"
 fi
 if [ "$USE_GPU_BOX" = true ]; then
-  if [ "$WORKBENCH_AGENT" != opencode ]; then
-    echo "ERROR: --gpu-box supports opencode only, not $WORKBENCH_AGENT." >&2
+  if [ "$WORKBENCH_AGENT" != pi ] && [ "$WORKBENCH_AGENT" != opencode ]; then
+    echo "ERROR: --gpu-box supports pi and opencode only, not $WORKBENCH_AGENT." >&2
     exit 1
   fi
   # shellcheck disable=SC1091
   . /usr/local/lib/agent-workbench/local_llm.sh
   resolve_local_llm
-  OPENCODE_CONFIG_CONTENT="$(opencode_local_model_config)"
-  export OPENCODE_CONFIG_CONTENT
+  if [ "$WORKBENCH_AGENT" = pi ]; then
+    add_gpu_box_to_pi
+    export WORKBENCH_PI_MODEL="local-llm/$LOCAL_LLM_MODEL"
+    WORKBENCH_PI_THINKING="$(pi_thinking_level)"
+    export WORKBENCH_PI_THINKING
+  else
+    OPENCODE_CONFIG_CONTENT="$(opencode_local_model_config)"
+    export OPENCODE_CONFIG_CONTENT
+  fi
   # An agent already running keeps the model it started with, so key the session
   # to the endpoint. Switching models then builds a new one instead of attaching.
   session_suffix="-local-$(

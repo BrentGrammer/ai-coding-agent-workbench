@@ -215,15 +215,70 @@ opencode_local_model_config() {
      }'
 }
 
+pi_local_models_config() {
+  require_jq
+  jq -n --arg url "$LOCAL_LLM_BASE_URL" --arg model "$LOCAL_LLM_MODEL" \
+     --argjson levels "$LOCAL_LLM_THINKING_LEVELS" \
+     --argjson context "$LOCAL_LLM_CONTEXT_LENGTH" \
+    '{
+       providers: {
+         "local-llm": {
+           baseUrl: $url,
+           api: "openai-completions",
+           apiKey: "ollama",
+           models: [ {
+             id: $model,
+             contextWindow: $context,
+             reasoning: true,
+             thinkingLevelMap: {
+               off: "none",
+               minimal: null,
+               low: "low",
+               medium: (if $levels | index("medium") then "medium" else null end),
+               high: "high",
+               xhigh: null,
+               max: null
+             },
+             compat: { supportsReasoningEffort: true }
+           } ]
+         }
+       }
+     }'
+}
+
+pi_thinking_level() {
+  if [ "$LOCAL_LLM_REASONING_EFFORT" = none ]; then
+    echo off
+  else
+    echo "$LOCAL_LLM_REASONING_EFFORT"
+  fi
+}
+
 pi_default_model_settings() {
   require_jq
-  jq -n --arg model "$LOCAL_LLM_MODEL" --arg thinking "$LOCAL_LLM_REASONING_EFFORT" \
+  jq -n --arg model "$LOCAL_LLM_MODEL" --arg thinking "$(pi_thinking_level)" \
     '{
        defaultProvider: "local-llm",
        defaultModel: $model,
-       defaultThinkingLevel: (if $thinking == "none" then "off" else $thinking end),
+       defaultThinkingLevel: $thinking,
        hideThinkingBlock: true
      }'
+}
+
+# Leaves the default model alone, so plain pi still works when the GPU box is off.
+add_gpu_box_to_pi() {
+  local pi_dir="$HOME/.pi/agent"
+  mkdir -p "$pi_dir"
+  touch "$pi_dir/models.json" "$pi_dir/settings.json"
+  merge_json_files "$pi_dir/models.json" <(pi_local_models_config) "$pi_dir/models.json"
+  merge_json_files <(echo '{"hideThinkingBlock":true}') "$pi_dir/settings.json" "$pi_dir/settings.json"
+}
+
+# Where both files set a value, the second one wins.
+merge_json_files() {
+  local first="$1" second="$2" destination="$3" merged
+  merged="$(cat "$first" "$second" | jq -s 'reduce .[] as $file ({}; . * $file)')"
+  printf '%s\n' "$merged" > "$destination"
 }
 
 kilo_local_model_config() {

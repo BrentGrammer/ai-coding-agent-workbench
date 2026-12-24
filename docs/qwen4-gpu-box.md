@@ -1,10 +1,10 @@
 # Qwen 4 on the GPU box
 
-Plan agreed on 2026-12-24. The code changes are done. The real-box checks are not.
+Plan agreed on 2026-12-24. The code changes are done. The real-box checks have started.
 
 ## Start here
 
-- **Status:** code finished, not yet run on a real box.
+- **Status:** code finished. The first run on a real AWS box went well on 2026-12-24.
 - **Branch:** `qwen4-gpu-box`.
 - **Remaining:** the checks at the end of this page.
 - **Who deploys:** the user runs `workbench llm up` and other cloud commands. Agents must not use AWS credentials.
@@ -103,7 +103,8 @@ Ollama needs version 0.40.21 or newer. New boxes install the latest, so nothing 
 
 ## What to check on a real box
 
-- [ ] The model runs fully on the GPU at 262K context. `ollama ps` should show `100% GPU`.
+- [x] The model runs on the GPU at 262K context. `ollama ps` showed `100% GPU`, with about 29 GB of the 46 GB in use.
+- [x] A coding session works in Pi at `high` thinking, with no serious problems and good speed.
 - [ ] A coding session works in OpenCode, including tool calls and switching the thinking level.
 - [ ] Startup time is acceptable, both the first time and from the S3 copy.
 - [ ] Starting with Qwen 3.8 still works, and the launchers detect it.

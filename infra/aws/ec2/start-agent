@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Installed as start-pi, start-claude and so on, to run an agent without Herdr.
+set -euo pipefail
+
+AGENT="${0##*/start-}"
+case "$AGENT" in
+  antigravity) AGENT_COMMAND=agy ;;
+  cursor) AGENT_COMMAND=cursor-agent ;;
+  *) AGENT_COMMAND="$AGENT" ;;
+esac
+USE_GPU_BOX=false
+WORKSPACE_DIR=""
+for arg in "$@"; do
+  case "$arg" in
+    --gpu-box) USE_GPU_BOX=true ;;
+    -*)
+      echo "Usage: start-$AGENT [workspace-dir] [--gpu-box]" >&2
+      exit 1
+      ;;
+    *) WORKSPACE_DIR="$arg" ;;
+  esac
+done
+cd "${WORKSPACE_DIR:-$PWD}"
+
+AGENT_ARGS=()
+if [ "$USE_GPU_BOX" = true ]; then
+  if [ "$AGENT" != pi ] && [ "$AGENT" != opencode ]; then
+    echo "ERROR: --gpu-box supports pi and opencode only, not $AGENT." >&2
+    exit 1
+  fi
+  # shellcheck disable=SC1091
+  . /usr/local/lib/agent-workbench/local_llm.sh
+  resolve_local_llm
+  if [ "$AGENT" = pi ]; then
+    add_gpu_box_to_pi
+    AGENT_ARGS=(--model "local-llm/$LOCAL_LLM_MODEL" --thinking "$(pi_thinking_level)")
+  else
+    OPENCODE_CONFIG_CONTENT="$(opencode_local_model_config)"
+    export OPENCODE_CONFIG_CONTENT
+  fi
+  echo "Model: $LOCAL_LLM_MODEL at $LOCAL_LLM_BASE_URL"
+fi
+
+exec "$AGENT_COMMAND" "${AGENT_ARGS[@]}"
