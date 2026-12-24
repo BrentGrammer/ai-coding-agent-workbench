@@ -82,7 +82,7 @@ start-codex --clone /path/to/project
 
 The clone contains committed files only. Commit the work that the harness must see before you start it. A separate sandbox name prevents a cloned launch from reusing a live-mount sandbox.
 
-Use `--clone` for Cline, Cursor, Antigravity, Grok, Junie, Kilo, Muse, Pi, Qwen, and Command Code. Their own ignore rules are defense-in-depth, not a complete read barrier.
+Use `--clone` for Cline, Cursor, Antigravity, Devin, Grok, Junie, Kilo, Muse, Pi, Qwen, and Command Code. Their own ignore rules are defense-in-depth, not a complete read barrier.
 
 ### Remove old sandboxes
 
@@ -168,18 +168,22 @@ start-herdr claude
 start-herdr codex /path/to/project
 start-herdr cursor
 start-herdr opencode
-start-herdr devin
-start-herdr pi
+```
+
+The EC2 box also supports these:
+
+```shell
 start-herdr agy
 start-herdr cline
+start-herdr devin
 start-herdr grok
 start-herdr kilo
 start-herdr muse
+start-herdr pi
 start-herdr qwen
 ```
 
-For local sandboxes, `start-herdr` installs only the selected harness. It does not
-install Hunk or review skills. On EC2, it uses the agents installed by the setup script.
+For local sandboxes, `start-herdr` installs only the selected harness. On EC2, it uses the harnesses installed by the setup script.
 
 On Cloud Dev Box, optionally run `herdr` to open ordinary terminal panes without using the help launcher for default herdr behavior.
 

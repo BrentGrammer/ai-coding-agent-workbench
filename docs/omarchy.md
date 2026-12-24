@@ -2,7 +2,7 @@
 
 Run the local Docker Sandbox workflow and connect to the AWS workbench from Omarchy.
 
-Docker does not officially test or support Arch Linux. This project is tested on Omarchy with `docker-sbx` 0.39.0 from the AUR. The package wraps Docker's official archive and preserves the complete runtime layout that `sbx` needs. Review its third-party build recipe before installing it.
+Docker does not officially test or support Arch Linux. This project is tested on Omarchy with `docker-sbx` from the AUR. The package wraps Docker's official archive and preserves the complete runtime layout that `sbx` needs. Review its third-party build recipe before installing it.
 
 ## Local sandbox prerequisites
 
@@ -66,7 +66,7 @@ If Tailnet Lock reports that the machine is locked out, approve it from an exist
 Authenticate AWS and verify both connections:
 
 ```shell
-aws login
+aws sso login
 aws sts get-caller-identity
 tailscale ping agent-workbench
 ```
