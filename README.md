@@ -127,7 +127,9 @@ New box:
 3. Store the signed key in Parameter Store at
    `/coding-agent-workbench/tailscale/auth-key`.
 4. `workbench ec2 rebuild`
-5. `workbench ec2 update` if you work from a branch other than `main`.
+5. Remove the temporary signing key on your laptop: find the new `tlpub:...`
+   key with `tailscale lock status`, then run `tailscale lock remove tlpub:...`.
+6. `workbench ec2 update` if you work from a branch other than `main`.
 
 Box not on Tailscale? Do steps 1 to 3, then `workbench ec2 join-tailnet`. If
 tailnet lock blocks the box, it prints the sign command to run on your laptop.
