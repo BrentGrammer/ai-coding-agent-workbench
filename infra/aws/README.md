@@ -95,6 +95,7 @@ Sign in with `aws sso login` and sign out with `workbench aws-logout`.
 
 - Monthly: bump the tool version pins in `ec2/setup-workbench.sh` and the matching pins in `tools/agents`, then run `workbench ec2 update`. Use releases that are at least one week old, unless a newer one fixes a vulnerability.
 - Quarterly: run `workbench ec2 rebuild` to get a fresh, fully patched AMI.
+- CDK: `npm install --save-exact --ignore-scripts aws-cdk-lib@latest constructs@latest && npm install --save-dev --save-exact --ignore-scripts aws-cdk@latest`
 
 ## Cost controls
 
