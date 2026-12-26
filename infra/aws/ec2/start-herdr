@@ -7,14 +7,14 @@ POSITIONAL=()
 for arg in "$@"; do
   case "$arg" in
     -h|--help)
-      echo "Usage: start-herdr [agent] [workspace-dir] [--gpu-box] [-y]"
+      echo "Usage: start-herdr [agent] [workspace-dir] [--gpu-box] [-y|--yolo]"
       echo "Agents: agy claude cline codex cursor devin grok kilo muse opencode pi qwen. Default: cursor in the current directory."
       echo "--gpu-box: use the GPU box from workbench.env. pi and opencode only."
-      echo "-y: skip permission prompts. antigravity (agy) only."
+      echo "-y, --yolo: skip permission prompts."
       exit 0
       ;;
     --gpu-box) USE_GPU_BOX=true ;;
-    -y) WORKBENCH_YOLO=true ;;
+    -y|--yolo) WORKBENCH_YOLO=true ;;
     -*)
       echo "ERROR: Unknown option: $arg" >&2
       exit 1
@@ -31,17 +31,13 @@ case "$WORKBENCH_AGENT" in
   *) echo "ERROR: Unsupported agent: $WORKBENCH_AGENT. See start-herdr --help." >&2; exit 1 ;;
 esac
 if [ "${#POSITIONAL[@]}" -gt 2 ]; then
-  echo "Usage: start-herdr [agent] [workspace-dir] [--gpu-box]" >&2
+  echo "Usage: start-herdr [agent] [workspace-dir] [--gpu-box] [-y|--yolo]" >&2
   exit 1
 fi
 WORKSPACE_DIR="$(cd "${POSITIONAL[1]:-$PWD}" && pwd)"
 
 session_suffix=""
 if [ "$WORKBENCH_YOLO" = true ]; then
-  if [ "$WORKBENCH_AGENT" != agy ]; then
-    echo "ERROR: -y supports antigravity (agy) only, not $WORKBENCH_AGENT." >&2
-    exit 1
-  fi
   session_suffix="${session_suffix}-yolo"
 fi
 if [ "$USE_GPU_BOX" = true ]; then
@@ -63,7 +59,7 @@ if [ "$USE_GPU_BOX" = true ]; then
   fi
   # An agent already running keeps the model it started with, so key the session
   # to the endpoint. Switching models then builds a new one instead of attaching.
-  session_suffix="-local-$(
+  session_suffix="${session_suffix}-local-$(
     printf '%s|%s' "$LOCAL_LLM_BASE_URL" "$LOCAL_LLM_MODEL" | sha256sum | cut -c1-6
   )"
   echo "Model: $LOCAL_LLM_MODEL at $LOCAL_LLM_BASE_URL"
