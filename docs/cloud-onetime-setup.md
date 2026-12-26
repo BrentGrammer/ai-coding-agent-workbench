@@ -37,6 +37,8 @@ The deploy reads three secrets from AWS Systems Manager Parameter Store: a Tails
 
 Deploy within a day, before the key expires. The key works once, so repeat steps 3 to 5 each time you rebuild the box.
 
+After the box joins, remove the temporary `tailscale lock sign` key from your laptop: find its `tlpub:...` key with `tailscale lock status`, then run `tailscale lock remove tlpub:...`.
+
 ## 2. GitHub App
 
 One GitHub App gives repository access without a permanent token for each repository. The box never holds the private key. It can only call the token Lambda, which returns a one-hour token for one repository.
