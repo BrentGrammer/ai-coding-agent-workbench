@@ -155,9 +155,14 @@ cd ~/workspace/project
 start-herdr codex
 ```
 
-Herdr is optional. Run any harness with its `start-` command, such as `start-claude` or `start-pi`. Add `--gpu-box` to `start-pi` or `start-opencode` for the GPU box. There are no Docker sandboxes on this box, so agents run directly on it.
+There are no Docker sandboxes on this box, so agents run directly on it. Herdr is optional:
 
-The harnesses use their normal authentication and model defaults unless `--gpu-box` is selected for Pi or OpenCode. See [Local LLM](docs/local-llm.md#from-the-ec2-workbench-box) for that path.
+- `start-herdr codex` — run an agent inside Herdr.
+- `start-claude` — run an agent directly without Herdr (any `start-<agent>`).
+- `start-claude --yolo` or `start-claude -y` — skip permission prompts (works with `start-herdr` and any `start-<agent>`).
+- `start-pi --gpu-box` — use an open model like Qwen on your optional [GPU box](docs/local-llm.md#from-the-ec2-workbench-box) instead of a hosted API (`pi` or `opencode`, with or without `start-herdr`).
+
+Harnesses use their normal authentication and model defaults unless `--gpu-box` is passed.
 
 ### Security
 

@@ -7,7 +7,7 @@ source "$SCRIPT_DIR/sandbox_bootstrap.sh"
 antigravity_command="agy"
 workspace_args=()
 for arg in "$@"; do
-  if [ "$arg" = "-y" ]; then
+  if [ "$arg" = "-y" ] || [ "$arg" = "--yolo" ]; then
     antigravity_command="agy --dangerously-skip-permissions"
   else
     workspace_args+=("$arg")

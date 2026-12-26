@@ -21,9 +21,26 @@ unset XDG_CONFIG_HOME XDG_STATE_HOME
 
 if mkdir "$WORKSPACE_MARKER" 2>/dev/null; then
   case "$WORKBENCH_AGENT" in
+    agy)
+      AGENT_ARGS=()
+      if [ "${WORKBENCH_YOLO:-false}" = true ]; then
+        AGENT_ARGS=(--dangerously-skip-permissions)
+      fi
+      ;;
+    claude)
+      AGENT_ARGS=()
+      if [ "${WORKBENCH_YOLO:-false}" = true ]; then
+        AGENT_ARGS=(--dangerously-skip-permissions)
+      fi
+      ;;
+    cline)
+      AGENT_ARGS=()
+      if [ "${WORKBENCH_YOLO:-false}" = true ]; then
+        AGENT_ARGS=(--yolo)
+      fi
+      ;;
     codex)
       AGENT_ARGS=(
-        --sandbox danger-full-access
         --cd "$WORKSPACE_DIR"
         -c analytics.enabled=false
         -c feedback.enabled=false
@@ -32,27 +49,63 @@ if mkdir "$WORKSPACE_MARKER" 2>/dev/null; then
         -c 'otel.trace_exporter="none"'
         -c otel.log_user_prompt=false
       )
-      ;;
-    agy)
-      AGENT_ARGS=()
       if [ "${WORKBENCH_YOLO:-false}" = true ]; then
-        AGENT_ARGS=(--dangerously-skip-permissions)
+        AGENT_ARGS=(--dangerously-bypass-approvals-and-sandbox "${AGENT_ARGS[@]}")
+      else
+        AGENT_ARGS=(--sandbox danger-full-access "${AGENT_ARGS[@]}")
       fi
-      ;;
-    pi)
-      AGENT_ARGS=()
-      if [ -n "${WORKBENCH_PI_MODEL:-}" ]; then
-        AGENT_ARGS=(--model "$WORKBENCH_PI_MODEL" --thinking "$WORKBENCH_PI_THINKING")
-      fi
-      ;;
-    claude | devin | cline | kilo | qwen | grok | muse)
-      AGENT_ARGS=()
-      ;;
-    opencode)
-      AGENT_ARGS=("$WORKSPACE_DIR")
       ;;
     cursor)
       AGENT_ARGS=(--workspace "$WORKSPACE_DIR")
+      if [ "${WORKBENCH_YOLO:-false}" = true ]; then
+        AGENT_ARGS+=(--yolo)
+      fi
+      ;;
+    devin)
+      AGENT_ARGS=()
+      if [ "${WORKBENCH_YOLO:-false}" = true ]; then
+        AGENT_ARGS=(--permission-mode dangerous)
+      fi
+      ;;
+    grok)
+      AGENT_ARGS=()
+      if [ "${WORKBENCH_YOLO:-false}" = true ]; then
+        AGENT_ARGS=(--always-approve)
+      fi
+      ;;
+    kilo)
+      AGENT_ARGS=()
+      if [ "${WORKBENCH_YOLO:-false}" = true ]; then
+        AGENT_ARGS=(--auto)
+      fi
+      ;;
+    muse)
+      AGENT_ARGS=()
+      if [ "${WORKBENCH_YOLO:-false}" = true ]; then
+        AGENT_ARGS=(--yolo)
+      fi
+      ;;
+    opencode)
+      AGENT_ARGS=()
+      if [ "${WORKBENCH_YOLO:-false}" = true ]; then
+        AGENT_ARGS+=(--auto)
+      fi
+      AGENT_ARGS+=("$WORKSPACE_DIR")
+      ;;
+    pi)
+      AGENT_ARGS=()
+      if [ "${WORKBENCH_YOLO:-false}" = true ]; then
+        AGENT_ARGS+=(--approve)
+      fi
+      if [ -n "${WORKBENCH_PI_MODEL:-}" ]; then
+        AGENT_ARGS+=(--model "$WORKBENCH_PI_MODEL" --thinking "$WORKBENCH_PI_THINKING")
+      fi
+      ;;
+    qwen)
+      AGENT_ARGS=()
+      if [ "${WORKBENCH_YOLO:-false}" = true ]; then
+        AGENT_ARGS=(--yolo)
+      fi
       ;;
     *)
       echo "ERROR: Unsupported agent: $WORKBENCH_AGENT"
