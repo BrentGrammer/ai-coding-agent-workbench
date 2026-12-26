@@ -204,6 +204,10 @@ command -v devin >/dev/null 2>&1 || { echo "ERROR: The Devin CLI did not install
 
 git config --global credential.helper /usr/local/bin/git-credential-github-app
 git config --global credential.useHttpPath true
+git config --global alias.c commit
+git config --global alias.co checkout
+git config --global alias.st status
+git config --global alias.b branch
 
 mkdir -p "$HOME/.claude" "$HOME/.codex" "$HOME/.config/opencode" "$HOME/.cursor" "$HOME/.pi/agent/extensions"
 
