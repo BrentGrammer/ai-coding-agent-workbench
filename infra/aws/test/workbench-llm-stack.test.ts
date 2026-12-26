@@ -148,6 +148,36 @@ assert.throws(
   /llmKvCacheType must be "q8_0" or "f16"/,
 );
 
+const [llmRole] = Object.values(defaultTemplate.findResources("AWS::IAM::Role"));
+assert.deepEqual(llmRole.Properties.ManagedPolicyArns ?? [], []);
+
+const llmPolicyStatements = Object.values(
+  defaultTemplate.findResources("AWS::IAM::Policy"),
+).flatMap(
+  (policy) =>
+    policy.Properties.PolicyDocument.Statement as Array<{
+      Effect: string;
+      Action: string | string[];
+      Resource?: unknown;
+      NotResource?: unknown;
+    }>,
+);
+const llmTailscaleKeyArn = {
+  "Fn::Join": [
+    "",
+    [
+      "arn:",
+      { Ref: "AWS::Partition" },
+      `:ssm:${region}:${account}:parameter/coding-agent-workbench/tailscale/llm-auth-key`,
+    ],
+  ],
+};
+const llmDenyStatement = llmPolicyStatements.find(
+  (statement) => statement.Effect === "Deny",
+);
+assert.ok(llmDenyStatement);
+assert.deepEqual([llmDenyStatement.NotResource].flat(), [llmTailscaleKeyArn]);
+
 console.log(
   "workbench LLM stack supports Spot and On-Demand capacity, and a " +
     "configurable model, instance type, context length, and KV cache type",
