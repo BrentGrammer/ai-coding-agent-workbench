@@ -276,6 +276,10 @@ wait_for_ssm_agent() {
   done
 }
 
+print_tailnet_lock_cleanup() {
+  echo "Cleanup: remove the temporary signing key on your laptop (tailscale lock status, then tailscale lock remove tlpub:...)."
+}
+
 # Uses SSM, not ssh, because the box is not on the tailnet yet.
 join_tailnet() {
   local instance_id branch
@@ -290,6 +294,7 @@ join_tailnet() {
       && bash /opt/agent-workbench/infra/aws/ec2/join-tailnet.sh"
   sync_host
   trust_host "$instance_id" agent-workbench
+  print_tailnet_lock_cleanup
 }
 
 rebuild_ec2() {
@@ -314,7 +319,9 @@ EOF
   forget_saved_ubuntu_image
   (cd "$AWS_DIR" && npx cdk destroy AgentWorkbenchEc2Stack --force && npm run deploy)
   trust_host "$(find_instance_id)" agent-workbench
-  echo "Done. Optional cleanup: delete the old offline agent-workbench machine in Tailscale."
+  echo "Done."
+  print_tailnet_lock_cleanup
+  echo "Optional cleanup: delete the old offline agent-workbench machine in Tailscale."
 }
 
 llm_stack_exists() {
