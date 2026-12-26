@@ -3,6 +3,7 @@ import * as ec2 from "aws-cdk-lib/aws-ec2";
 import * as iam from "aws-cdk-lib/aws-iam";
 import * as s3 from "aws-cdk-lib/aws-s3";
 import { Construct } from "constructs";
+import { grantMinimalSsmAccess } from "./ssm-instance-permissions.ts";
 
 // L40S, 48 GB VRAM: fits the model plus a 262K KV cache. Override with
 // -c llmInstanceType, or WORKBENCH_LLM_INSTANCE_TYPE through bin/workbench.
@@ -79,21 +80,7 @@ export class WorkbenchLlmStack extends cdk.Stack {
       description:
         "Lets the LLM instance use SSM, read the Tailscale key, and use the model cache bucket.",
     });
-    role.addManagedPolicy(
-      iam.ManagedPolicy.fromAwsManagedPolicyName("AmazonSSMManagedInstanceCore"),
-    );
-    role.addToPolicy(
-      new iam.PolicyStatement({
-        actions: ["ssm:GetParameter"],
-        resources: [
-          this.formatArn({
-            service: "ssm",
-            resource: "parameter",
-            resourceName: TAILSCALE_AUTH_KEY_PARAMETER.replace(/^\//, ""),
-          }),
-        ],
-      }),
-    );
+    grantMinimalSsmAccess(this, role, TAILSCALE_AUTH_KEY_PARAMETER);
     props.cacheBucket.grantReadWrite(role);
 
     const userData = ec2.UserData.forLinux();

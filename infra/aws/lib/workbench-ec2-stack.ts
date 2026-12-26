@@ -5,6 +5,7 @@ import * as ec2 from "aws-cdk-lib/aws-ec2";
 import * as iam from "aws-cdk-lib/aws-iam";
 import * as lambda from "aws-cdk-lib/aws-lambda";
 import { Construct } from "constructs";
+import { grantMinimalSsmAccess } from "./ssm-instance-permissions.ts";
 
 // Resizing is this one line plus a stop/start.
 const INSTANCE_TYPE = "t4g.large";
@@ -44,22 +45,8 @@ export class WorkbenchEc2Stack extends cdk.Stack {
       description:
         "Lets the workbench instance use SSM and invoke the GitHub token function.",
     });
-    role.addManagedPolicy(
-      iam.ManagedPolicy.fromAwsManagedPolicyName("AmazonSSMManagedInstanceCore"),
-    );
+    grantMinimalSsmAccess(this, role, TAILSCALE_AUTH_KEY_PARAMETER);
     props.githubTokenFunction.grantInvoke(role);
-    role.addToPolicy(
-      new iam.PolicyStatement({
-        actions: ["ssm:GetParameter"],
-        resources: [
-          this.formatArn({
-            service: "ssm",
-            resource: "parameter",
-            resourceName: TAILSCALE_AUTH_KEY_PARAMETER.replace(/^\//, ""),
-          }),
-        ],
-      }),
-    );
 
     const userData = ec2.UserData.forLinux();
     userData.addCommands(
