@@ -3,20 +3,37 @@
 set -euo pipefail
 
 AGENT="${0##*/start-}"
+AGENT_COMMAND="$AGENT"
+YOLO_ARGS=()
 case "$AGENT" in
-  antigravity) AGENT_COMMAND=agy ;;
-  cursor) AGENT_COMMAND=cursor-agent ;;
-  *) AGENT_COMMAND="$AGENT" ;;
+  antigravity)
+    AGENT_COMMAND=agy
+    YOLO_ARGS=(--dangerously-skip-permissions)
+    ;;
+  claude) YOLO_ARGS=(--dangerously-skip-permissions) ;;
+  cline) YOLO_ARGS=(--yolo) ;;
+  codex) YOLO_ARGS=(--dangerously-bypass-approvals-and-sandbox) ;;
+  cursor)
+    AGENT_COMMAND=cursor-agent
+    YOLO_ARGS=(--yolo)
+    ;;
+  devin) YOLO_ARGS=(--permission-mode dangerous) ;;
+  grok) YOLO_ARGS=(--always-approve) ;;
+  kilo) YOLO_ARGS=(--auto) ;;
+  muse) YOLO_ARGS=(--yolo) ;;
+  opencode) YOLO_ARGS=(--auto) ;;
+  pi) YOLO_ARGS=(--approve) ;;
+  qwen) YOLO_ARGS=(--yolo) ;;
 esac
 USE_GPU_BOX=false
-SKIP_PERMISSIONS=false
+YOLO=false
 WORKSPACE_DIR=""
 for arg in "$@"; do
   case "$arg" in
     --gpu-box) USE_GPU_BOX=true ;;
-    -y) SKIP_PERMISSIONS=true ;;
+    -y|--yolo) YOLO=true ;;
     -*)
-      echo "Usage: start-$AGENT [workspace-dir] [--gpu-box] [-y]" >&2
+      echo "Usage: start-$AGENT [workspace-dir] [--gpu-box] [-y|--yolo]" >&2
       exit 1
       ;;
     *) WORKSPACE_DIR="$arg" ;;
@@ -25,12 +42,8 @@ done
 cd "${WORKSPACE_DIR:-$PWD}"
 
 AGENT_ARGS=()
-if [ "$SKIP_PERMISSIONS" = true ]; then
-  if [ "$AGENT" != antigravity ]; then
-    echo "ERROR: -y supports antigravity (agy) only, not $AGENT." >&2
-    exit 1
-  fi
-  AGENT_ARGS+=(--dangerously-skip-permissions)
+if [ "$YOLO" = true ]; then
+  AGENT_ARGS+=("${YOLO_ARGS[@]}")
 fi
 if [ "$USE_GPU_BOX" = true ]; then
   if [ "$AGENT" != pi ] && [ "$AGENT" != opencode ]; then
