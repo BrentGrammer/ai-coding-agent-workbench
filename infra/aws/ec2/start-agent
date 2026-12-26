@@ -9,12 +9,14 @@ case "$AGENT" in
   *) AGENT_COMMAND="$AGENT" ;;
 esac
 USE_GPU_BOX=false
+SKIP_PERMISSIONS=false
 WORKSPACE_DIR=""
 for arg in "$@"; do
   case "$arg" in
     --gpu-box) USE_GPU_BOX=true ;;
+    -y) SKIP_PERMISSIONS=true ;;
     -*)
-      echo "Usage: start-$AGENT [workspace-dir] [--gpu-box]" >&2
+      echo "Usage: start-$AGENT [workspace-dir] [--gpu-box] [-y]" >&2
       exit 1
       ;;
     *) WORKSPACE_DIR="$arg" ;;
@@ -23,6 +25,13 @@ done
 cd "${WORKSPACE_DIR:-$PWD}"
 
 AGENT_ARGS=()
+if [ "$SKIP_PERMISSIONS" = true ]; then
+  if [ "$AGENT" != antigravity ]; then
+    echo "ERROR: -y supports antigravity (agy) only, not $AGENT." >&2
+    exit 1
+  fi
+  AGENT_ARGS+=(--dangerously-skip-permissions)
+fi
 if [ "$USE_GPU_BOX" = true ]; then
   if [ "$AGENT" != pi ] && [ "$AGENT" != opencode ]; then
     echo "ERROR: --gpu-box supports pi and opencode only, not $AGENT." >&2
