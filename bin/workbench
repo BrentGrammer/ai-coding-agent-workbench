@@ -624,8 +624,7 @@ case "${1:-}" in
       ssh)
         # Ghostty's own TERM is unknown on the box, so connect with the plain
         # terminal type.
-        # A quiet session sends no traffic, so the box's idle check would see no
-        # client and power off.
+        # Keepalive prevents the session from ending when you walk away.
         exec env TERM=xterm-256color ssh -o ServerAliveInterval=30 "$CONNECT_USER@$(find_connect_host)"
         ;;
       ssm)
