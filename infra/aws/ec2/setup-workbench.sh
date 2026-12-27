@@ -176,8 +176,8 @@ npm install -g --ignore-scripts --allow-git=none \
   "@earendil-works/pi-coding-agent@${PI_VERSION}" \
   "@qwen-code/qwen-code@${QWEN_VERSION}"
 
-# Claude Code needs its install scripts to run so that `claude update` works.
-# Override the .npmrc ignore-scripts policy for this package only.
+# Claude Code needs its setup step to run on install and every update.
+npm config set allow-scripts=@anthropic-ai/claude-code --location=user
 npm install -g --ignore-scripts=false "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
 (cd "$(npm root -g)/@opencode/cli" && node postinstall.mjs)
 claude --version
