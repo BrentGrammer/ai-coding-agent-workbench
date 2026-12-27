@@ -48,7 +48,6 @@ apt-get install -y --no-install-recommends \
   git \
   jq \
   less \
-  mosh \
   ncurses-term \
   socat \
   unattended-upgrades \
@@ -57,6 +56,8 @@ apt-get install -y --no-install-recommends \
 cat > /etc/apt/apt.conf.d/20auto-upgrades <<'EOF'
 APT::Periodic::Update-Package-Lists "1";
 APT::Periodic::Unattended-Upgrade "1";
+// Ubuntu only auto-installs security fixes by default. This adds bug fixes.
+Unattended-Upgrade::Allowed-Origins:: "${distro_id}:${distro_codename}-updates";
 EOF
 
 echo "== Docker"

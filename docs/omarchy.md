@@ -56,7 +56,7 @@ The inference proxy stays on host loopback and is reached from the sandbox throu
 Install the host connection tools:
 
 ```shell
-omarchy pkg add mosh aws-cli-v2 tailscale
+omarchy pkg add aws-cli-v2 tailscale
 sudo systemctl enable --now tailscaled
 sudo tailscale up
 ```
@@ -79,4 +79,4 @@ start-workbench
 
 ## Terminal
 
-Use a terminal with OSC 52 clipboard support for Herdr, such as Alacritty or Ghostty. The workbench keeps `TERM=xterm-256color` for Mosh compatibility.
+Use a terminal with OSC 52 clipboard support for Herdr, such as Alacritty or Ghostty. The workbench connects with `TERM=xterm-256color` because the box does not know Ghostty's own terminal type.
