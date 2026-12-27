@@ -48,7 +48,6 @@ apt-get install -y --no-install-recommends \
   git \
   jq \
   less \
-  mosh \
   ncurses-term \
   socat \
   unattended-upgrades \

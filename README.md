@@ -94,7 +94,7 @@ sbx rm $(sbx ls | awk '$3=="stopped"{print $1}')
 
 ## Cloud: AWS EC2 dev box
 
-The AWS setup creates one persistent EC2 instance, a `t4g.large` reached over Tailscale with mosh. It installs Herdr and twelve harnesses: Antigravity, Claude Code, Cline, Codex, Cursor, Devin, Grok, Kilo, Muse, OpenCode, Pi, and Qwen.
+The AWS setup creates one persistent EC2 instance, a `t4g.large` reached over Tailscale with ssh. It installs Herdr and twelve harnesses: Antigravity, Claude Code, Cline, Codex, Cursor, Devin, Grok, Kilo, Muse, OpenCode, Pi, and Qwen.
 
 ### Requirements
 
@@ -103,7 +103,7 @@ The AWS setup creates one persistent EC2 instance, a `t4g.large` reached over Ta
 - A GitHub account that can create a GitHub App. The app supplies the short-lived repository tokens, and you create it in [Cloud one-time setup](docs/cloud-onetime-setup.md#2-github-app)
 - Node.js on the machine you deploy from
 - Local connection tools:
-  - macOS: `brew install mosh awscli`, plus the Tailscale app from [tailscale.com/download](https://tailscale.com/download) or `brew install --cask tailscale`
+  - macOS: `brew install awscli`, plus the Tailscale app from [tailscale.com/download](https://tailscale.com/download) or `brew install --cask tailscale`
   - Omarchy: follow the [AWS connection setup](docs/omarchy.md#aws-workbench-connection)
 - Login credentials or an API key for each coding agent you plan to use
 - (Recommended) A terminal with OSC 52 clipboard support, such as Ghostty

@@ -22,7 +22,7 @@ case ":$PATH:" in
   *) export PATH="$HOME/.local/npm/bin:$HOME/.local/bin:$HOME/.grok/bin:$HOME/.antigravity/bin:$PATH" ;;
 esac
 
-# Interactive login shells only (ssh/mosh). Herdr panes are non-login and skip this.
+# Interactive login shells only (ssh). Herdr panes are non-login and skip this.
 case $- in
   *i*)
     if [ -t 1 ] && [ -f /etc/agent-workbench/login-welcome ]; then

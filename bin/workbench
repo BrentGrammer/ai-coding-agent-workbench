@@ -76,7 +76,6 @@ ec2 commands:
   down       Stop the instance now
   status     Show instance state, type, and uptime
   ssh        Connect with ssh over Tailscale
-  mosh       Connect with mosh over Tailscale
   ssm        Connect with SSM (break-glass, no Tailscale needed)
   update     Re-run the setup script on the box and refresh skills
   rebuild    Replace the box with a new one on the newest Ubuntu image
@@ -146,8 +145,8 @@ instance_state() {
     --query 'Reservations[0].Instances[0].State.Name' --output text
 }
 
-# A replaced instance has new SSH host keys, so ssh refuses to connect and mosh
-# fails with it. Read the real key over SSM, which AWS authenticates and which
+# A replaced instance has new SSH host keys, so ssh refuses to connect. Read
+# the real key over SSM, which AWS authenticates and which
 # does not use ssh, then replace the stale known_hosts entries. Reading it over
 # ssh would prove nothing: that is the channel in doubt.
 run_on_box_over_ssm() {
@@ -606,7 +605,7 @@ case "${1:-}" in
       up)
         require_aws_login
         start_ec2 "$(find_instance_id)"
-        echo "Running. Connect with: workbench ec2 mosh"
+        echo "Running. Connect with: workbench ec2 ssh"
         echo "A new instance joins the tailnet by itself on first boot. Give it a few minutes."
         ;;
       down)
@@ -623,12 +622,9 @@ case "${1:-}" in
           --output table
         ;;
       ssh)
-        # Ghostty's own TERM is unknown on the box and its keyboard protocol
-        # garbles mosh, so connect with the plain terminal type.
+        # Ghostty's own TERM is unknown on the box, so connect with the plain
+        # terminal type.
         exec env TERM=xterm-256color ssh "$CONNECT_USER@$(find_connect_host)"
-        ;;
-      mosh)
-        exec env TERM=xterm-256color mosh "$CONNECT_USER@$(find_connect_host)"
         ;;
       ssm)
         require_aws_login
